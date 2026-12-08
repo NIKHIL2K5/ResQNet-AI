@@ -29,14 +29,14 @@ const registerSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 type RegisterForm = z.infer<typeof registerSchema>;
 
-const DEMO_ACCOUNTS = import.meta.env.DEV ? [
+const DEMO_ACCOUNTS = [
   { label: 'Coordinator', email: 'coordinator@resqnet.demo', icon: ShieldCheck, iconColor: 'text-[#2563EB]' },
   { label: 'Super Admin', email: 'admin@resqnet.demo', icon: Users, iconColor: 'text-[#0D9488]' },
   { label: 'Logistics', email: 'logistics@resqnet.demo', icon: Truck, iconColor: 'text-[#2563EB]' },
   { label: 'Warehouse', email: 'warehouse@resqnet.demo', icon: Warehouse, iconColor: 'text-[#0D9488]' },
   { label: 'Field Ops', email: 'field@resqnet.demo', icon: Navigation, iconColor: 'text-[#2563EB]' },
   { label: 'Viewer', email: 'viewer@resqnet.demo', icon: Eye, iconColor: 'text-[#64748B]' },
-] : [];
+];
 
 function formatApiError(err: unknown): string {
   if (err instanceof ApiError) {
@@ -128,21 +128,19 @@ export function LoginPage() {
     }
   };
 
-  const directRoleLogin = import.meta.env.DEV
-    ? async (email: string) => {
-        const demoPassword = 'ResQNet@Demo2026!';
-        setMode('login');
-        setServerError(null);
-        loginForm.setValue('email', email, { shouldValidate: true });
-        loginForm.setValue('password', demoPassword, { shouldValidate: true });
-        setQuickSigningEmail(email);
-        try {
-          await onLogin({ email, password: demoPassword });
-        } finally {
-          setQuickSigningEmail(null);
-        }
-      }
-    : undefined;
+  const directRoleLogin = async (email: string) => {
+    const demoPassword = 'ResQNet@Demo2026!';
+    setMode('login');
+    setServerError(null);
+    loginForm.setValue('email', email, { shouldValidate: true });
+    loginForm.setValue('password', demoPassword, { shouldValidate: true });
+    setQuickSigningEmail(email);
+    try {
+      await onLogin({ email, password: demoPassword });
+    } finally {
+      setQuickSigningEmail(null);
+    }
+  };
 
   return (
     <div
@@ -181,7 +179,7 @@ export function LoginPage() {
                     aria-describedby={loginForm.formState.errors.email ? 'login-email-error' : undefined}
                     autoComplete="email"
                     {...loginForm.register('email')}
-                    placeholder={import.meta.env.DEV ? 'coordinator@resqnet.demo' : 'name@organization.org'}
+                    placeholder="coordinator@resqnet.demo"
                     className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#12304A] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                   />
                   {loginForm.formState.errors.email && (
@@ -206,7 +204,7 @@ export function LoginPage() {
                   )}
                 </div>
 
-                {import.meta.env.DEV && <p className="text-[11px] font-medium text-[#0D9488]">One-click roles below</p>}
+                <p className="text-[11px] font-medium text-[#0D9488]">One-click roles &amp; demo credentials below</p>
 
                 {serverError && (
                     <div role="alert" aria-live="assertive" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
@@ -288,7 +286,6 @@ export function LoginPage() {
               </form>
             )}
 
-            {import.meta.env.DEV && (
               <>
                 <div className="my-5 flex items-center gap-3">
                   <div className="h-px flex-1 bg-[#E2E8F0]" />
@@ -305,21 +302,28 @@ export function LoginPage() {
                         key={acc.email}
                         type="button"
                         disabled={Boolean(quickSigningEmail) || loginForm.formState.isSubmitting}
-                        onClick={() => directRoleLogin?.(acc.email)}
-                        className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#12304A] transition-colors hover:border-[#2563EB]/50 hover:bg-[#F8FAFC] disabled:opacity-60"
+                        onClick={() => directRoleLogin(acc.email)}
+                        className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-left transition-colors hover:border-[#2563EB]/50 hover:bg-[#F8FAFC] disabled:opacity-60"
                       >
                         {isBusy ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#2563EB]" />
                         ) : (
                           <Icon className={`h-4 w-4 shrink-0 ${acc.iconColor}`} />
                         )}
-                        <span className="truncate">{isBusy ? 'Signing in...' : acc.label}</span>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-medium text-[#12304A]">
+                            {isBusy ? 'Signing in...' : acc.label}
+                          </div>
+                          <div className="truncate text-[10px] text-[#64748B]">{acc.email}</div>
+                        </div>
                       </button>
                     );
                   })}
                 </div>
+                <p className="mt-2 text-center text-[11px] text-[#64748B]">
+                  Demo password: <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[#12304A]">ResQNet@Demo2026!</code>
+                </p>
               </>
-            )}
 
             {import.meta.env.DEV && (
               <p className="mt-5 text-center text-xs text-[#64748B]">

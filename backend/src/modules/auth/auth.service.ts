@@ -77,7 +77,7 @@ export const authService = {
     const normalizedEmail = input.email.trim().toLowerCase();
     const user = await withTransientRetry(() => authRepository.findUserByEmail(normalizedEmail));
 
-    if (!user || user.deletedAt || (env.NODE_ENV === 'production' && normalizedEmail.endsWith('@resqnet.demo'))) {
+    if (!user || user.deletedAt) {
       // Constant-time verification against dummy hash prevents user-email timing enumeration
       await argon2.verify(DUMMY_ARGON2_HASH, input.password).catch(() => false);
       await safeAuditRecord({
