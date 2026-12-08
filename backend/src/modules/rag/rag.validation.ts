@@ -11,6 +11,7 @@ const ragModuleEnum = z.enum([
   'deliveries',
   'analytics',
   'agents',
+  'public_assistant',
 ]);
 
 export const ragQuerySchema = z.object({

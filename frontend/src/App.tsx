@@ -58,7 +58,10 @@ const queryClient = new QueryClient({
       retry: (failureCount, error) =>
         failureCount < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
       staleTime: 5000,
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,
+      // Durable refresh keeps screens current when a WebSocket reconnect lands on another function instance.
+      refetchInterval: 30_000,
+      refetchIntervalInBackground: false,
     },
   },
 });
@@ -87,7 +90,7 @@ function RoleGuard({ path, element }: { path: string; element: React.ReactElemen
 }
 
 function ProtectedRoutes() {
-  const { user, accessToken, isHydrated, setSession, clearSession, setHydrated } = useAuthStore();
+  const { user, isHydrated, setSession, clearSession, setHydrated } = useAuthStore();
   const [socketConnected, setSocketConnected] = useState(false);
   const [hydrateError, setHydrateError] = useState<string | null>(null);
   const [hydrateAttempt, setHydrateAttempt] = useState(0);
@@ -96,10 +99,6 @@ function ProtectedRoutes() {
     let active = true;
     async function hydrate() {
       setHydrateError(null);
-      if (!accessToken) {
-        setHydrated();
-        return;
-      }
       if (user) {
         setHydrated();
         return;
@@ -107,7 +106,7 @@ function ProtectedRoutes() {
       try {
         const me = await apiFetch<any>('/auth/me');
         if (active) {
-          setSession(me, accessToken, useAuthStore.getState().csrfToken || '');
+          setSession(me);
         }
       } catch (err) {
         if (!active) return;
@@ -121,10 +120,10 @@ function ProtectedRoutes() {
     return () => {
       active = false;
     };
-  }, [accessToken, user, setSession, clearSession, setHydrated, hydrateAttempt]);
+  }, [user, setSession, clearSession, setHydrated, hydrateAttempt]);
 
   useEffect(() => {
-    if (!user || !accessToken) return;
+    if (!user) return;
     const sock = connectSocket(queryClient);
     if (!sock) return;
 
@@ -139,7 +138,7 @@ function ProtectedRoutes() {
       sock.off('disconnect', onDisconnect);
       disconnectSocket();
     };
-  }, [user, accessToken]);
+  }, [user]);
 
   if (hydrateError && !user) {
     return (

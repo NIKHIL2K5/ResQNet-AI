@@ -22,7 +22,7 @@ describe('Auth Edge Cases & Neon Pool Configuration', () => {
     expect(normalized).toContain('pgbouncer=true');
     expect(normalized).toContain('connect_timeout=30');
     expect(normalized).toContain('pool_timeout=30');
-    expect(normalized).toContain('connection_limit=10');
+    expect(normalized).toContain('connection_limit=1');
   });
 
   it('normalizes mixed-case & padded emails and succeeds with valid Argon2id credentials', async () => {
@@ -49,7 +49,8 @@ describe('Auth Edge Cases & Neon Pool Configuration', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.user.role).toBe('EMERGENCY_COORDINATOR');
-    expect(res.body.data.accessToken).toBeTruthy();
+    expect(res.body.data.accessToken).toBeUndefined();
+    expect(res.headers['set-cookie'].some((cookie: string) => cookie.startsWith('resqnet_access=') && cookie.includes('HttpOnly'))).toBe(true);
   });
 
   it('rejects empty password and invalid email format with 400 VALIDATION_ERROR', async () => {

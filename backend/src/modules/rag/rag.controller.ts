@@ -5,6 +5,19 @@ import { ragService } from './rag.service';
 import { ragQuerySchema, ragRetrieveSchema } from './rag.validation';
 
 export const ragController = {
+  async publicQuery(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = ragQuerySchema.parse(req.body);
+      const result = await ragService.queryWithCitations(
+        { ...parsed, module: 'public_assistant', incidentId: undefined, topK: Math.min(parsed.topK ?? 5, 5) },
+        { role: RoleName.VIEWER, correlationId: req.correlationId }
+      );
+      sendSuccess(req, res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async query(req: Request, res: Response, next: NextFunction) {
     try {
       const input = ragQuerySchema.parse(req.body);

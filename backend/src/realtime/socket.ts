@@ -30,9 +30,8 @@ export function initializeSocketServer(httpServer: HttpServer): SocketIOServer {
 
   io.use((socket, next) => {
     try {
-      const authToken = socket.handshake.auth?.token as string | undefined;
       const cookies = parseCookies(socket.handshake.headers.cookie);
-      const token = authToken || cookies.resqnet_access;
+      const token = cookies.resqnet_access;
 
       if (!token) {
         return next(new Error('UNAUTHORIZED_SOCKET'));

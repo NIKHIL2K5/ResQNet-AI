@@ -53,7 +53,6 @@ export function LoginPage() {
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [rememberMe, setRememberMe] = useState(true);
   const [quickSigningEmail, setQuickSigningEmail] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -91,7 +90,7 @@ export function LoginPage() {
   const onLogin = async (values: LoginForm) => {
     setServerError(null);
     try {
-      const res = await apiFetch<{ user: AuthUser; accessToken: string; csrfToken: string }>(
+      const res = await apiFetch<{ user: AuthUser }>(
         '/auth/login',
         {
           method: 'POST',
@@ -101,7 +100,7 @@ export function LoginPage() {
           }),
         }
       );
-      setSession(res.user, res.accessToken, res.csrfToken);
+      setSession(res.user);
       navigate('/');
     } catch (err) {
       setServerError(formatApiError(err));
@@ -111,7 +110,7 @@ export function LoginPage() {
   const onRegister = async (values: RegisterForm) => {
     setServerError(null);
     try {
-      const res = await apiFetch<{ user: AuthUser; accessToken: string; csrfToken: string }>(
+      const res = await apiFetch<{ user: AuthUser }>(
         '/auth/register',
         {
           method: 'POST',
@@ -122,7 +121,7 @@ export function LoginPage() {
           }),
         }
       );
-      setSession(res.user, res.accessToken, res.csrfToken);
+      setSession(res.user);
       navigate('/');
     } catch (err) {
       setServerError(formatApiError(err));
@@ -174,48 +173,43 @@ export function LoginPage() {
             {mode === 'login' ? (
               <form onSubmit={loginForm.handleSubmit(onLogin)} className="mt-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#12304A]">Email</label>
+                  <label htmlFor="login-email" className="block text-xs font-medium text-[#12304A]">Email</label>
                   <input
+                    id="login-email"
                     type="email"
+                    aria-invalid={Boolean(loginForm.formState.errors.email)}
+                    aria-describedby={loginForm.formState.errors.email ? 'login-email-error' : undefined}
                     autoComplete="email"
                     {...loginForm.register('email')}
                     placeholder={import.meta.env.DEV ? 'coordinator@resqnet.demo' : 'name@organization.org'}
                     className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#12304A] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                   />
                   {loginForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[#DC2626]">{loginForm.formState.errors.email.message}</p>
+                    <p id="login-email-error" role="alert" className="mt-1 text-xs text-[#DC2626]">{loginForm.formState.errors.email.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#12304A]">Password</label>
+                  <label htmlFor="login-password" className="block text-xs font-medium text-[#12304A]">Password</label>
                   <input
+                    id="login-password"
                     type="password"
+                    aria-invalid={Boolean(loginForm.formState.errors.password)}
+                    aria-describedby={loginForm.formState.errors.password ? 'login-password-error' : undefined}
                     autoComplete="current-password"
                     {...loginForm.register('password')}
                     placeholder="••••••••••"
                     className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#12304A] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                   />
                   {loginForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-[#DC2626]">{loginForm.formState.errors.password.message}</p>
+                    <p id="login-password-error" role="alert" className="mt-1 text-xs text-[#DC2626]">{loginForm.formState.errors.password.message}</p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-xs">
-                  <label className="flex cursor-pointer items-center gap-2 text-[#64748B]">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-[#E2E8F0] text-[#2563EB] focus:ring-[#2563EB]"
-                    />
-                    Remember for 30 days
-                  </label>
-                  {import.meta.env.DEV && <span className="text-[11px] font-medium text-[#0D9488]">One-click roles below</span>}
-                </div>
+                {import.meta.env.DEV && <p className="text-[11px] font-medium text-[#0D9488]">One-click roles below</p>}
 
                 {serverError && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
+                    <div role="alert" aria-live="assertive" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
                     {serverError}
                   </div>
                 )}
@@ -231,46 +225,55 @@ export function LoginPage() {
             ) : (
               <form onSubmit={registerForm.handleSubmit(onRegister)} className="mt-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#12304A]">Full Name</label>
+                  <label htmlFor="register-name" className="block text-xs font-medium text-[#12304A]">Full Name</label>
                   <input
+                    id="register-name"
                     type="text"
+                    aria-invalid={Boolean(registerForm.formState.errors.fullName)}
+                    aria-describedby={registerForm.formState.errors.fullName ? 'register-name-error' : undefined}
                     {...registerForm.register('fullName')}
                     placeholder="Operator Name"
                     className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#12304A] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                   />
                   {registerForm.formState.errors.fullName && (
-                    <p className="mt-1 text-xs text-[#DC2626]">{registerForm.formState.errors.fullName.message}</p>
+                    <p id="register-name-error" role="alert" className="mt-1 text-xs text-[#DC2626]">{registerForm.formState.errors.fullName.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#12304A]">Email</label>
+                  <label htmlFor="register-email" className="block text-xs font-medium text-[#12304A]">Email</label>
                   <input
+                    id="register-email"
                     type="email"
+                    aria-invalid={Boolean(registerForm.formState.errors.email)}
+                    aria-describedby={registerForm.formState.errors.email ? 'register-email-error' : undefined}
                     {...registerForm.register('email')}
                     placeholder="operator@organization.org"
                     className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#12304A] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                   />
                   {registerForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[#DC2626]">{registerForm.formState.errors.email.message}</p>
+                    <p id="register-email-error" role="alert" className="mt-1 text-xs text-[#DC2626]">{registerForm.formState.errors.email.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#12304A]">Password</label>
+                  <label htmlFor="register-password" className="block text-xs font-medium text-[#12304A]">Password</label>
                   <input
+                    id="register-password"
                     type="password"
+                    aria-invalid={Boolean(registerForm.formState.errors.password)}
+                    aria-describedby={registerForm.formState.errors.password ? 'register-password-error' : undefined}
                     {...registerForm.register('password')}
                     placeholder="Min 10 chars, upper, lower, digit"
                     className="mt-1.5 h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#12304A] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                   />
                   {registerForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-[#DC2626]">{registerForm.formState.errors.password.message}</p>
+                    <p id="register-password-error" role="alert" className="mt-1 text-xs text-[#DC2626]">{registerForm.formState.errors.password.message}</p>
                   )}
                 </div>
 
                 {serverError && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
+                    <div role="alert" aria-live="assertive" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
                     {serverError}
                   </div>
                 )}

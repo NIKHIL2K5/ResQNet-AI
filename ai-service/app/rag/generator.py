@@ -103,6 +103,12 @@ class RAGGenerationService:
             "5. If retrievedChunks is empty or insufficient, state explicitly that no sufficiently relevant knowledge-base evidence was found.\n"
             "6. Never imply autonomous dispatch or automatic approval."
         )
+        if module == "public_assistant":
+            system_prompt += (
+                "\n7. This is a public guest session with no live operational database access. "
+                "Use only retrievedChunks; never claim current incident, inventory, delivery, "
+                "weather, or responder status."
+            )
 
         input_payload = {
             "module": module,

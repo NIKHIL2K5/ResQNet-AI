@@ -28,3 +28,14 @@ export const authRateLimiter = rateLimit({
     },
   },
 });
+
+export const publicRagRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: { code: 'PUBLIC_RAG_RATE_LIMITED', message: 'Please wait before sending another assistant question.' },
+  },
+});

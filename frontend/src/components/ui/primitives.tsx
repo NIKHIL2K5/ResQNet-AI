@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import gsap from 'gsap';
@@ -81,7 +81,7 @@ export function Button({
     <button
       {...props}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         sizes[size],
         className
@@ -164,9 +164,39 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+  const titleId = useId();
+  const messageId = useId();
 
   useEffect(() => {
     if (!open || !panelRef.current) return;
+    const panel = panelRef.current;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = () => Array.from(panel.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ));
+    (panel.querySelector<HTMLElement>('[data-dialog-initial-focus]') ?? focusable()[0])?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCancelRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus();
+      } else if (event.shiftKey && document.activeElement === items[0]) {
+        event.preventDefault();
+        items[items.length - 1].focus();
+      } else if (!event.shiftKey && document.activeElement === items[items.length - 1]) {
+        event.preventDefault();
+        items[0].focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
     const ctx = gsap.context(() => {
       gsap.fromTo(
         panelRef.current,
@@ -174,7 +204,11 @@ export function ConfirmDialog({
         { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: 'power3.out' }
       );
     }, panelRef);
-    return () => ctx.revert();
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      ctx.revert();
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
   }, [open]);
 
   if (!open) return null;
@@ -182,15 +216,20 @@ export function ConfirmDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12304A]/40 p-4 backdrop-blur-sm">
       <div
         ref={panelRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
+        tabIndex={-1}
         className="resq-surface w-full max-w-md rounded-2xl p-6 shadow-2xl"
       >
-        <h4 className="text-base font-semibold text-[#12304A]">{title}</h4>
-        <p className="mt-2 text-sm leading-relaxed text-[#64748B]">{message}</p>
+        <h4 id={titleId} className="text-base font-semibold text-[#12304A]">{title}</h4>
+        <p id={messageId} className="mt-2 text-sm leading-relaxed text-[#64748B]">{message}</p>
         <div className="mt-6 flex flex-col-reverse justify-end gap-2 sm:flex-row sm:gap-3">
-          <Button variant="secondary" onClick={onCancel}>
+          <Button type="button" data-dialog-initial-focus onClick={onCancel} variant="secondary">
             Cancel
           </Button>
-          <Button variant={variant} onClick={onConfirm}>
+          <Button type="button" onClick={onConfirm} variant={variant}>
             {confirmLabel}
           </Button>
         </div>

@@ -10,21 +10,21 @@ function setAuthCookies(res: Response, tokens: { accessToken: string; refreshTok
   res.cookie('resqnet_access', tokens.accessToken, {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: 15 * 60 * 1000,
     path: '/',
   });
   res.cookie('resqnet_refresh', tokens.refreshToken, {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/api/v1/auth',
   });
   res.cookie('resqnet_csrf', tokens.csrfToken, {
     httpOnly: false,
     secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
@@ -42,8 +42,6 @@ export const authController = {
       setAuthCookies(res, result);
       sendSuccess(req, res, {
         user: result.user,
-        accessToken: result.accessToken,
-        csrfToken: result.csrfToken,
       });
     } catch (err) {
       next(err);
@@ -60,8 +58,6 @@ export const authController = {
       setAuthCookies(res, result);
       sendSuccess(req, res, {
         user: result.user,
-        accessToken: result.accessToken,
-        csrfToken: result.csrfToken,
       }, 201);
     } catch (err) {
       next(err);
@@ -78,8 +74,6 @@ export const authController = {
       setAuthCookies(res, result);
       sendSuccess(req, res, {
         user: result.user,
-        accessToken: result.accessToken,
-        csrfToken: result.csrfToken,
       });
     } catch (err) {
       next(err);

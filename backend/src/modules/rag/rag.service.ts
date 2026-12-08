@@ -127,6 +127,7 @@ export const ragService = {
    * Always fetches live verified operational facts from Neon PostgreSQL — never replaced by RAG.
    */
   async buildOperationalContext(incidentId?: string, module?: RagModule): Promise<Record<string, unknown>> {
+    if (module === 'public_assistant') return {};
     const now = new Date();
     const [activeIncidents, targetIncident, warehouses, roadHazards, activeDeliveries] = await Promise.all([
       prisma.incident.findMany({
@@ -392,7 +393,7 @@ export const ragService = {
       return {
         intent: 'GENERAL_GREETING',
         evidenceFound: false,
-        answer: 'Hello! I can help with incident response, resource allocation, warehouse inventory, route safety, and relief operations. What would you like to know?',
+        answer: 'Hello! I can help with general disaster-response procedures and publicly available guidance. What would you like to know?',
         factsFromOperationalDb: [],
         recommendations: [],
         missingInformation: [],
@@ -414,7 +415,9 @@ export const ragService = {
       : input;
     const [retrieval, operationalContext] = await Promise.all([
       this.retrieveChunks(retrievalInput, actor),
-      this.buildOperationalContext(input.incidentId, input.module),
+      input.module === 'public_assistant'
+        ? Promise.resolve({})
+        : this.buildOperationalContext(input.incidentId, input.module),
     ]);
 
     const genRes = await aiServiceClient.generateRagAnswer(

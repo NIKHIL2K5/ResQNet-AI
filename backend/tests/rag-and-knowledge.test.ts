@@ -267,4 +267,37 @@ describe('Centralized Knowledge Base & RAG Engine', () => {
     expect(qaRes.citations.length).toBe(1);
     expect(qaRes.operationalContext).toHaveProperty('source', 'LIVE_NEON_POSTGRESQL');
   });
+
+  it('keeps public RAG within Viewer knowledge scope and excludes live operational data', async () => {
+    vi.spyOn(aiServiceClient, 'embedRagQuery').mockResolvedValue({ ok: false, error: 'embeddings offline' });
+    const retrieveSpy = vi.spyOn(ragRepository, 'hybridRetrieve').mockResolvedValue([]);
+    vi.spyOn(ragRepository, 'createRetrievalLog').mockResolvedValue({} as any);
+    const generateSpy = vi.spyOn(aiServiceClient, 'generateRagAnswer').mockResolvedValue({
+      ok: true,
+      data: {
+        sufficientEvidence: false,
+        answer: 'No sufficiently relevant public guidance was found.',
+        citations: [],
+        factsFromOperationalDb: [],
+        recommendations: [],
+        missingInformation: ['No relevant public guidance was retrieved.'],
+        uncertainty: 'Insufficient evidence.',
+        providerUsed: 'gemini',
+        modelUsed: 'test-model',
+        fallbackUsed: false,
+        aiUnavailable: false,
+      },
+    });
+    const findIncidentsSpy = vi.spyOn(prisma.incident, 'findMany');
+
+    const result = await ragService.queryWithCitations(
+      { query: 'How should a flood shelter distribute clean water?', module: 'public_assistant' },
+      { role: RoleName.VIEWER }
+    );
+
+    expect(result.operationalContext).toEqual({});
+    expect(retrieveSpy).toHaveBeenCalledWith(expect.objectContaining({ actorRole: RoleName.VIEWER }));
+    expect(generateSpy).toHaveBeenCalledWith(expect.objectContaining({ operationalContext: {} }), undefined);
+    expect(findIncidentsSpy).not.toHaveBeenCalled();
+  });
 });

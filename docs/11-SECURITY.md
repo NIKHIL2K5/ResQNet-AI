@@ -6,4 +6,5 @@
 - **RBAC**: 6 roles (`SUPER_ADMIN`, `EMERGENCY_COORDINATOR`, `LOGISTICS_MANAGER`, `WAREHOUSE_MANAGER`, `FIELD_OPERATOR`, `VIEWER`) enforced on REST endpoints and WebSocket connections.
 - **Input & Injection Hardening**: Zod & Pydantic validation, parameterized Prisma queries, Helmet headers, 10MB JSON body cap, Pino redaction of tokens/passwords/API keys.
 - **Service Isolation**: Internal backend <-> AI service requests require `x-internal-service-secret`.
+- **Public RAG Boundary**: Guest `/rag/public-query` requests are rate-limited, restricted to Viewer-authorized knowledge chunks, and never receive live operational database context. Administrative retrieval and operational RAG routes remain authenticated.
 - **Cloud-Only Storage**: No local disk uploads; Cloudinary handles media via signed/validated uploads.

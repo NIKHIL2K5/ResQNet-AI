@@ -9,7 +9,8 @@ export type RagModule =
   | 'warehouses'
   | 'deliveries'
   | 'analytics'
-  | 'agents';
+  | 'agents'
+  | 'public_assistant';
 
 export interface RetrieveChunksInput {
   query: string;

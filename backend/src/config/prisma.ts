@@ -25,7 +25,8 @@ export function buildNeonDatasourceUrl(rawUrl: string): string | undefined {
       parsed.searchParams.set('pool_timeout', '30');
     }
     if (!parsed.searchParams.has('connection_limit')) {
-      parsed.searchParams.set('connection_limit', '10');
+      // Keep a small pool per serverless function instance; aggregate connections scale with instances.
+      parsed.searchParams.set('connection_limit', '1');
     }
     return parsed.toString();
   } catch {

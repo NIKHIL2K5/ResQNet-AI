@@ -42,6 +42,8 @@ The mode defaults to human approval. A coordinator must explicitly select bounde
 4. Open **Approval Center** to review plans that were escalated or kept in human-review mode.
 5. Open **AI Assistant (RAG)** to ask an SOP or live-operations question and inspect citations.
 
+The floating assistant on `/about` is public and does not require sign-in. It only retrieves Viewer-authorized knowledge-base content and never receives live incident, inventory, delivery, or weather data. The signed-in **AI Assistant (RAG)** page can answer from role-authorized operational context.
+
 All demo accounts use the password `ResQNet@Demo2026!` after seeding. Use only synthetic demo scenarios for the bounded autonomy walkthrough.
 
 ## Architecture
@@ -96,7 +98,15 @@ Synthetic incidents and weather are marked as simulated in the UI; they are demo
 - AI service: set the same `INTERNAL_SERVICE_SECRET` as the backend. Add at least one provider key if you want hosted LLM synthesis; deterministic planning remains available without one.
 - Frontend: set build-time `VITE_API_URL` to `https://<backend-host>/api/v1` and `VITE_SOCKET_URL` to `https://<backend-host>`.
 
-For Vercel, set the same two build-time variables in the frontend project. The SPA rewrite and browser security headers are configured in `frontend/vercel.json`. Prefer app/API custom subdomains under the same site (for example, `app.example.com` and `api.example.com`) so browser cookie policies work consistently.
+### Vercel multi-service deployment
+
+The root `vercel.json` deploys the frontend, Express backend, and FastAPI AI service as one Vercel Services project. Import the repository with the project root set to `.`. The public frontend is served on `/`; `/api/*`, `/socket.io/*`, `/health`, and `/ready` route to the backend. The AI service has no public rewrite and is reachable from the backend through the `AI_SERVICE_URL` service binding.
+
+Set the backend environment variables in Vercel: `NODE_ENV=production`, `ENABLE_DEMO_TOOLS=false`, `ENABLE_PUBLIC_REGISTRATION=false`, Neon pooled `DATABASE_URL`, direct `DIRECT_URL`, exact HTTPS `CORS_ORIGIN` matching the Vercel frontend origin, unique 32+ character values for `COOKIE_SECRET`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `INTERNAL_SERVICE_SECRET`, and any Cloudinary credentials you use. Set the same `INTERNAL_SERVICE_SECRET` and optional provider keys on the AI service. **Do not add `AI_SERVICE_URL` manually**; Vercel injects it from the binding. Leave `VITE_API_URL` and `VITE_SOCKET_URL` unset for this single-domain setup; the frontend uses same-origin `/api/v1` and Socket.IO paths by default.
+
+Apply committed Prisma migrations using the direct database URL before sending traffic, then bootstrap the first administrator from a trusted workstation. Keep the Vercel AI service private; only the backend should call its protected internal routes.
+
+For Vercel, configure a Firewall rate limit for `/api/v1/rag/public-query`; the application limiter is per function instance. The UI also refreshes active queries every 30 seconds as a consistency fallback. For immediate Socket.IO fanout across multiple backend instances, deploy a shared Socket.IO adapter such as Redis before scaling beyond a single instance.
 
 Before sending traffic, apply committed Prisma migrations with `npm --prefix backend run prisma:migrate`, using the direct database URL. Then create the first Super Admin once from a trusted workstation with the production environment loaded and temporary `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, and `BOOTSTRAP_ADMIN_PASSWORD` variables set:
 

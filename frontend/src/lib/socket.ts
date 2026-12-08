@@ -1,19 +1,14 @@
 import { io, Socket } from 'socket.io-client';
 import { QueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../store/authStore';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 
 let socket: Socket | null = null;
 
 export function connectSocket(queryClient: QueryClient, onEvent?: (eventName: string, payload: unknown) => void): Socket | null {
-  const token = useAuthStore.getState().accessToken;
-  if (!token) return null;
-
   if (socket?.connected) return socket;
 
   socket = io(SOCKET_URL, {
-    auth: { token },
     withCredentials: true,
     reconnection: true,
     reconnectionAttempts: 10,

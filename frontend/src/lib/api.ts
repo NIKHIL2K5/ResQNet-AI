@@ -34,7 +34,7 @@ async function tryRefreshSession(): Promise<RefreshOutcome> {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async (): Promise<RefreshOutcome> => {
     try {
-      const csrf = readCookie('resqnet_csrf') || useAuthStore.getState().csrfToken;
+      const csrf = readCookie('resqnet_csrf');
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
@@ -43,9 +43,9 @@ async function tryRefreshSession(): Promise<RefreshOutcome> {
       if (res.status === 401 || res.status === 403) return 'rejected';
       if (!res.ok) return 'unavailable';
       const json = await res.json();
-      const data = json?.data as { user?: AuthUser; accessToken?: string; csrfToken?: string } | undefined;
-      if (data?.user && data?.accessToken) {
-        useAuthStore.getState().setSession(data.user, data.accessToken, data.csrfToken || '');
+      const data = json?.data as { user?: AuthUser } | undefined;
+      if (data?.user) {
+        useAuthStore.getState().setSession(data.user);
         return 'refreshed';
       }
       return 'rejected';
@@ -64,15 +64,11 @@ export async function apiFetch<T>(
   options: RequestInit = {},
   allowRetry = true
 ): Promise<T> {
-  const state = useAuthStore.getState();
   const headers = new Headers(options.headers);
   if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
-  if (state.accessToken) {
-    headers.set('Authorization', `Bearer ${state.accessToken}`);
-  }
-  const csrfToken = readCookie('resqnet_csrf') || state.csrfToken;
+  const csrfToken = readCookie('resqnet_csrf');
   if (csrfToken) {
     headers.set('x-csrf-token', csrfToken);
   }
@@ -102,7 +98,7 @@ export async function apiFetch<T>(
         return apiFetch<T>(path, options, false);
       }
       if (outcome === 'rejected') {
-        state.clearSession();
+        useAuthStore.getState().clearSession();
       }
     }
     const fallbackMessage =
