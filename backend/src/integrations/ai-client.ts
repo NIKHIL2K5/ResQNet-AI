@@ -50,11 +50,16 @@ export interface GenerateRAGAIResult {
   rerankedChunks?: Array<Record<string, unknown>>;
 }
 
+function buildAiServiceUrl(path: string): string {
+  const base = env.AI_SERVICE_URL.endsWith('/') ? env.AI_SERVICE_URL : `${env.AI_SERVICE_URL}/`;
+  return new URL(path.replace(/^\/+/, ''), base).toString();
+}
+
 async function postInternal<T>(path: string, body: unknown, correlationId?: string, timeoutMs = env.AI_SERVICE_TIMEOUT_MS): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${env.AI_SERVICE_URL}${path}`, {
+    const res = await fetch(buildAiServiceUrl(path), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -115,7 +120,7 @@ export const aiServiceClient = {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
     try {
-      const res = await fetch(`${env.AI_SERVICE_URL}/internal/v1/providers/health`, {
+      const res = await fetch(buildAiServiceUrl('/internal/v1/providers/health'), {
         headers: { 'x-internal-service-secret': env.INTERNAL_SERVICE_SECRET },
         signal: controller.signal,
       });
@@ -132,7 +137,7 @@ export const aiServiceClient = {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
     try {
-      const res = await fetch(`${env.AI_SERVICE_URL}/internal/v1/rag/health`, {
+      const res = await fetch(buildAiServiceUrl('/internal/v1/rag/health'), {
         headers: { 'x-internal-service-secret': env.INTERNAL_SERVICE_SECRET },
         signal: controller.signal,
       });
