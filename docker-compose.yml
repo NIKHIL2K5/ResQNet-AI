@@ -1,0 +1,43 @@
+# Cloud-First Compose: Connects to Neon PostgreSQL & Cloudinary (no local DB or local image volumes)
+services:
+  ai-service:
+    build:
+      context: ./ai-service
+    env_file:
+      - .env
+    environment:
+      AI_PORT: 8000
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - .env
+    environment:
+      PORT: 4000
+      AI_SERVICE_URL: http://ai-service:8000
+    ports:
+      - "4000:4000"
+    depends_on:
+      ai-service:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:4000/api/v1
+        VITE_SOCKET_URL: http://localhost:4000
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend

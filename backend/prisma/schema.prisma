@@ -1,0 +1,866 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum RoleName {
+  SUPER_ADMIN
+  EMERGENCY_COORDINATOR
+  LOGISTICS_MANAGER
+  WAREHOUSE_MANAGER
+  FIELD_OPERATOR
+  VIEWER
+}
+
+enum DataSourceType {
+  SIMULATED
+  LIVE_EXTERNAL
+  MANUAL_VERIFIED
+}
+
+enum IncidentStatus {
+  REPORTED
+  CONFIRMED
+  ASSESSING
+  PLANNING
+  AWAITING_APPROVAL
+  ACTIVE_RESPONSE
+  RESOLVED
+  CANCELLED
+}
+
+enum SeverityLevel {
+  LOW
+  MODERATE
+  HIGH
+  CRITICAL
+}
+
+enum WorkflowState {
+  INCIDENT_RECEIVED
+  INCIDENT_VALIDATED
+  ASSESSMENT_STARTED
+  ASSESSMENT_COMPLETED
+  RESOURCE_AND_FLEET_DISCOVERY
+  ROUTE_VALIDATION
+  PLAN_GENERATION
+  POLICY_VALIDATION
+  HUMAN_APPROVAL_PENDING
+  APPROVED
+  INVENTORY_RESERVED
+  DELIVERY_CREATED
+  DELIVERY_IN_PROGRESS
+  DELIVERED
+  REJECTED
+  CANCELLED
+  FAILED
+  REPLANNING_REQUIRED
+  ROUTE_UNAVAILABLE
+  AI_UNAVAILABLE
+  EXPIRED
+}
+
+enum SupplyCategory {
+  DRINKING_WATER
+  FOOD_PACKETS
+  MEDICAL_KITS
+  FIRST_AID
+  EMERGENCY_KITS
+}
+
+enum ReservationStatus {
+  RESERVED
+  COMMITTED
+  RELEASED
+  EXPIRED
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  ASSIGNED
+  IN_TRANSIT
+  MAINTENANCE
+  OUT_OF_SERVICE
+}
+
+enum DriverStatus {
+  AVAILABLE
+  ON_DUTY
+  OFF_DUTY
+}
+
+enum RoadHazardStatus {
+  BLOCKED
+  FLOODED
+  RESTRICTED
+  UNKNOWN
+  VERIFIED_OPEN
+}
+
+enum ReliefPlanStatus {
+  DRAFT
+  POLICY_VALIDATED
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  MODIFICATION_REQUESTED
+  EXECUTING
+  COMPLETED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum OrderStatus {
+  CREATED
+  APPROVED
+  DISPATCHED
+  IN_TRANSIT
+  FULFILLED
+  CANCELLED
+}
+
+enum DeliveryStatus {
+  PENDING_DISPATCH
+  DISPATCHED
+  IN_TRANSIT
+  ARRIVED
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  MODIFICATION_REQUESTED
+  EXPIRED
+}
+
+enum AgentExecutionStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  FALLBACK_DETERMINISTIC
+  TIMED_OUT
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL_DRAFT
+  SMS_DRAFT
+  OPERATIONAL_ALERT
+}
+
+enum KnowledgeCategory {
+  DISASTER_GUIDELINE
+  EMERGENCY_SOP
+  GOVERNMENT_MANUAL
+  FLOOD_RESPONSE
+  EARTHQUAKE_RESPONSE
+  CYCLONE_RESPONSE
+  MEDICAL_SUPPLY
+  FOOD_WATER_DISTRIBUTION
+  WAREHOUSE_LOGISTICS
+  ROAD_SAFETY
+  HISTORICAL_REPORT
+  CASE_STUDY
+}
+
+enum IngestionStatus {
+  PENDING
+  PROCESSING
+  INDEXED
+  FAILED
+  REINDEXING
+}
+
+// ============================================================================
+// CORE IDENTITY & RBAC
+// ============================================================================
+
+model Role {
+  id          String   @id @default(uuid())
+  name        RoleName @unique
+  description String
+  permissions Json     @default("[]")
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  users User[]
+}
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String
+  fullName            String
+  phone               String?
+  roleId              String
+  role                Role      @relation(fields: [roleId], references: [id])
+  avatarCloudinaryUrl String?
+  avatarPublicId      String?
+  isActive            Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime? @db.Timestamptz(6)
+  lastLoginAt         DateTime? @db.Timestamptz(6)
+  deletedAt           DateTime? @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  reportedIncidents  Incident[]     @relation("IncidentReporter")
+  approvalsReviewed  Approval[]     @relation("ApprovalReviewer")
+  notifications      Notification[] @relation("NotificationRecipient")
+  auditLogs          AuditLog[]
+  uploadedDocuments  KnowledgeDocument[] @relation("KnowledgeUploader")
+  retrievalLogs      RetrievalLog[]
+
+  @@index([email])
+  @@index([roleId])
+}
+
+// ============================================================================
+// INCIDENTS, ZONES, ASSESSMENTS & WEATHER
+// ============================================================================
+
+model Incident {
+  id                      String         @id @default(uuid())
+  code                    String         @unique
+  title                   String
+  description             String
+  disasterType            String
+  status                  IncidentStatus @default(REPORTED)
+  severity                SeverityLevel  @default(MODERATE)
+  latitude                Float
+  longitude               Float
+  geoJson                 Json?
+  totalAffectedPopulation Int            @default(0)
+  dataSource              DataSourceType @default(MANUAL_VERIFIED)
+  isSimulated             Boolean        @default(false)
+  confirmedAt             DateTime?      @db.Timestamptz(6)
+  idempotencyKey          String?        @unique
+  evidenceImageUrl        String?
+  evidenceImagePublicId   String?
+  reportedById            String?
+  reportedBy              User?          @relation("IncidentReporter", fields: [reportedById], references: [id])
+  deletedAt               DateTime?      @db.Timestamptz(6)
+  createdAt               DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime       @updatedAt @db.Timestamptz(6)
+
+  affectedZones       AffectedZone[]
+  assessments         Assessment[]
+  weatherObservations WeatherObservation[]
+  reliefPlans         ReliefPlan[]
+  reliefOrders        ReliefOrder[]
+  workflows           AgentWorkflow[]
+  approvals           Approval[]
+
+  @@index([status, severity])
+  @@index([latitude, longitude])
+  @@index([isSimulated])
+  @@index([createdAt])
+}
+
+model AffectedZone {
+  id                  String         @id @default(uuid())
+  incidentId          String
+  incident            Incident       @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  name                String
+  code                String
+  latitude            Float
+  longitude           Float
+  radiusKm            Float          @default(2.5)
+  geoJson             Json?
+  affectedPopulation  Int            @default(0)
+  vulnerableCount     Int            @default(0)
+  severity            SeverityLevel  @default(MODERATE)
+  urgencyScore        Float          @default(0.5)
+  accessVulnerability Float          @default(0.5)
+  priorityScore       Float          @default(0.0)
+  dataSource          DataSourceType @default(MANUAL_VERIFIED)
+  isSimulated         Boolean        @default(false)
+  createdAt           DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @db.Timestamptz(6)
+
+  reliefOrders ReliefOrder[]
+  routes       Route[]
+
+  @@unique([incidentId, code])
+  @@index([incidentId])
+  @@index([priorityScore])
+}
+
+model Assessment {
+  id                            String         @id @default(uuid())
+  incidentId                    String
+  incident                      Incident       @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  severity                      SeverityLevel
+  urgencyScore                  Float
+  estimatedAffectedPopulation   Int
+  estimatedResourceRequirements Json
+  evidence                      Json           @default("[]")
+  confidenceScore               Float
+  uncertaintyNotes              String
+  recommendations               Json           @default("[]")
+  generatedBy                   String         @default("assessment_agent")
+  providerUsed                  String?
+  modelUsed                     String?
+  isDeterministicFallback       Boolean        @default(false)
+  ragCitations                  Json           @default("[]")
+  dataSource                    DataSourceType @default(MANUAL_VERIFIED)
+  createdAt                     DateTime       @default(now()) @db.Timestamptz(6)
+
+  @@index([incidentId, createdAt])
+}
+
+model WeatherObservation {
+  id                  String         @id @default(uuid())
+  incidentId          String?
+  incident            Incident?      @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  locationName        String
+  latitude            Float
+  longitude           Float
+  temperatureC        Float?
+  precipitationMm     Float?
+  windSpeedKmh        Float?
+  weatherCode         Int?
+  forecastSummary     Json?
+  observedAt          DateTime       @db.Timestamptz(6)
+  expiresAt           DateTime       @db.Timestamptz(6)
+  isStale             Boolean        @default(false)
+  source              String         @default("open-meteo")
+  dataSource          DataSourceType @default(LIVE_EXTERNAL)
+  createdAt           DateTime       @default(now()) @db.Timestamptz(6)
+
+  @@index([latitude, longitude, observedAt])
+  @@index([incidentId])
+}
+
+// ============================================================================
+// WAREHOUSES, INVENTORY & SUPPLIERS
+// ============================================================================
+
+model Warehouse {
+  id          String         @id @default(uuid())
+  code        String         @unique
+  name        String
+  address     String
+  city        String
+  latitude    Float
+  longitude   Float
+  isAvailable Boolean        @default(true)
+  capacityKg  Float
+  imageUrl    String?
+  imagePublicId String?
+  dataSource  DataSourceType @default(MANUAL_VERIFIED)
+  isSimulated Boolean        @default(false)
+  deletedAt   DateTime?      @db.Timestamptz(6)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(6)
+
+  inventoryItems InventoryItem[]
+  vehicles       Vehicle[]
+  routes         Route[]
+  reliefOrders   ReliefOrder[]
+
+  @@index([isAvailable, latitude, longitude])
+}
+
+model InventoryItem {
+  id               String         @id @default(uuid())
+  warehouseId      String
+  warehouse        Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  sku              String
+  name             String
+  category         SupplyCategory
+  unit             String
+  unitWeightKg     Float          @default(1.0)
+  quantityOnHand   Int
+  quantityReserved Int            @default(0)
+  minThreshold     Int            @default(50)
+  expiresAt        DateTime?      @db.Timestamptz(6)
+  batchNumber      String?
+  isExpired        Boolean        @default(false)
+  version          Int            @default(0)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(6)
+
+  reservations InventoryReservation[]
+  orderItems   OrderItem[]
+
+  @@unique([warehouseId, sku, batchNumber])
+  @@index([warehouseId, category])
+  @@index([expiresAt])
+}
+
+model InventoryReservation {
+  id             String            @id @default(uuid())
+  inventoryItemId String
+  inventoryItem  InventoryItem     @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  reliefPlanId   String
+  reliefPlan     ReliefPlan        @relation(fields: [reliefPlanId], references: [id], onDelete: Cascade)
+  quantity       Int
+  status         ReservationStatus @default(RESERVED)
+  idempotencyKey String            @unique
+  expiresAt      DateTime          @db.Timestamptz(6)
+  releasedAt     DateTime?         @db.Timestamptz(6)
+  committedAt    DateTime?         @db.Timestamptz(6)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(6)
+
+  @@index([reliefPlanId, status])
+  @@index([inventoryItemId, status])
+  @@index([expiresAt])
+}
+
+model Supplier {
+  id            String         @id @default(uuid())
+  code          String         @unique
+  name          String
+  contactName   String
+  contactPhone  String
+  contactEmail  String
+  latitude      Float
+  longitude     Float
+  categories    Json           @default("[]")
+  leadTimeHours Int            @default(12)
+  isActive      Boolean        @default(true)
+  isSimulated   Boolean        @default(false)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(6)
+
+  @@index([isActive])
+}
+
+// ============================================================================
+// FLEET, DRIVERS, ROADS & ROUTES
+// ============================================================================
+
+model Driver {
+  id            String       @id @default(uuid())
+  employeeCode  String       @unique
+  fullName      String
+  phone         String
+  licenseNumber String       @unique
+  status        DriverStatus @default(AVAILABLE)
+  isSimulated   Boolean      @default(false)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(6)
+
+  vehicles   Vehicle[]
+  deliveries Delivery[]
+
+  @@index([status])
+}
+
+model Vehicle {
+  id                  String        @id @default(uuid())
+  registrationNo      String        @unique
+  name                String
+  vehicleType         String
+  maxWeightKg         Float
+  maxVolumeM3         Float
+  warehouseId         String?
+  warehouse           Warehouse?    @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  assignedDriverId    String?
+  assignedDriver      Driver?       @relation(fields: [assignedDriverId], references: [id], onDelete: SetNull)
+  status              VehicleStatus @default(AVAILABLE)
+  currentLatitude     Float?
+  currentLongitude    Float?
+  lastGpsUpdateAt     DateTime?     @db.Timestamptz(6)
+  waterFordingCapable Boolean       @default(false)
+  imageUrl            String?
+  imagePublicId       String?
+  isSimulated         Boolean       @default(false)
+  createdAt           DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(6)
+
+  routes     Route[]
+  deliveries Delivery[]
+
+  @@index([status])
+  @@index([warehouseId])
+}
+
+model RoadSegment {
+  id                 String           @id @default(uuid())
+  code               String           @unique
+  name               String
+  hazardStatus       RoadHazardStatus @default(UNKNOWN)
+  severity           SeverityLevel    @default(LOW)
+  startLatitude      Float
+  startLongitude     Float
+  endLatitude        Float
+  endLongitude       Float
+  geometryGeoJson    Json
+  source             String
+  verificationStatus String           @default("UNVERIFIED")
+  observedAt         DateTime         @db.Timestamptz(6)
+  expiresAt          DateTime?        @db.Timestamptz(6)
+  notes              String?
+  isSimulated        Boolean          @default(false)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(6)
+
+  @@index([hazardStatus])
+  @@index([expiresAt])
+}
+
+model Route {
+  id                 String   @id @default(uuid())
+  reliefPlanId       String?
+  reliefPlan         ReliefPlan? @relation(fields: [reliefPlanId], references: [id], onDelete: SetNull)
+  warehouseId        String
+  warehouse          Warehouse @relation(fields: [warehouseId], references: [id])
+  affectedZoneId     String
+  affectedZone     AffectedZone @relation(fields: [affectedZoneId], references: [id])
+  vehicleId          String?
+  vehicle            Vehicle? @relation(fields: [vehicleId], references: [id])
+  distanceKm         Float
+  estimatedMinutes   Float
+  geometryGeoJson    Json
+  excludedRoadIds    Json     @default("[]")
+  hazardWarnings     Json     @default("[]")
+  isFeasible         Boolean  @default(true)
+  isPrimary          Boolean  @default(true)
+  providerSource     String   @default("osrm+hazard-filter")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+
+  deliveries Delivery[]
+
+  @@index([reliefPlanId])
+  @@index([warehouseId, affectedZoneId])
+}
+
+// ============================================================================
+// RELIEF PLANS, APPROVALS, ORDERS & DELIVERIES
+// ============================================================================
+
+model ReliefPlan {
+  id                     String           @id @default(uuid())
+  code                   String           @unique
+  incidentId             String
+  incident               Incident         @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  workflowId             String?
+  status                 ReliefPlanStatus @default(DRAFT)
+  optimizationStatus     String           @default("OPTIMAL")
+  planningAssumptions    Json
+  resourceDemand         Json
+  allocatedResources     Json
+  unmetDemand            Json
+  vehicleAssignments     Json
+  routeCandidates        Json
+  excludedRoads          Json             @default("[]")
+  allocationExplanations Json             @default("[]")
+  aiExplanation          String?
+  supervisorSummary      Json?
+  ragCitations           Json             @default("[]")
+  version                Int              @default(1)
+  idempotencyKey         String?          @unique
+  expiresAt              DateTime         @db.Timestamptz(6)
+  createdAt              DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime         @updatedAt @db.Timestamptz(6)
+
+  reservations InventoryReservation[]
+  routes       Route[]
+  approvals    Approval[]
+  reliefOrders ReliefOrder[]
+
+  @@index([incidentId, status])
+  @@index([expiresAt])
+}
+
+model Approval {
+  id             String         @id @default(uuid())
+  incidentId     String
+  incident       Incident       @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  reliefPlanId   String
+  reliefPlan     ReliefPlan     @relation(fields: [reliefPlanId], references: [id], onDelete: Cascade)
+  status         ApprovalStatus @default(PENDING)
+  planVersion    Int
+  aiRecommendation String?
+  policyChecks   Json           @default("{}")
+  reviewerId     String?
+  reviewer       User?          @relation("ApprovalReviewer", fields: [reviewerId], references: [id])
+  decisionNotes  String?
+  idempotencyKey String?        @unique
+  decidedAt      DateTime?      @db.Timestamptz(6)
+  expiresAt      DateTime       @db.Timestamptz(6)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+
+  @@index([status, incidentId])
+  @@index([reliefPlanId])
+}
+
+model ReliefOrder {
+  id             String       @id @default(uuid())
+  orderCode      String       @unique
+  incidentId     String
+  incident       Incident     @relation(fields: [incidentId], references: [id])
+  reliefPlanId   String
+  reliefPlan     ReliefPlan   @relation(fields: [reliefPlanId], references: [id])
+  warehouseId    String
+  warehouse      Warehouse    @relation(fields: [warehouseId], references: [id])
+  affectedZoneId String
+  affectedZone   AffectedZone @relation(fields: [affectedZoneId], references: [id])
+  status         OrderStatus  @default(CREATED)
+  totalWeightKg  Float        @default(0)
+  idempotencyKey String       @unique
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+
+  items      OrderItem[]
+  deliveries Delivery[]
+
+  @@index([incidentId, status])
+  @@index([reliefPlanId])
+}
+
+model OrderItem {
+  id              String         @id @default(uuid())
+  reliefOrderId   String
+  reliefOrder     ReliefOrder    @relation(fields: [reliefOrderId], references: [id], onDelete: Cascade)
+  inventoryItemId String
+  inventoryItem   InventoryItem  @relation(fields: [inventoryItemId], references: [id])
+  category        SupplyCategory
+  itemName        String
+  quantity        Int
+  unit            String
+  weightKg        Float
+
+  @@index([reliefOrderId])
+}
+
+model Delivery {
+  id                 String         @id @default(uuid())
+  trackingCode       String         @unique
+  reliefOrderId      String
+  reliefOrder        ReliefOrder    @relation(fields: [reliefOrderId], references: [id], onDelete: Cascade)
+  vehicleId          String
+  vehicle            Vehicle        @relation(fields: [vehicleId], references: [id])
+  driverId           String?
+  driver             Driver?        @relation(fields: [driverId], references: [id])
+  routeId            String?
+  route              Route?         @relation(fields: [routeId], references: [id])
+  status             DeliveryStatus @default(PENDING_DISPATCH)
+  currentLatitude    Float?
+  currentLongitude   Float?
+  etaMinutes         Int?
+  proofImageUrl      String?
+  proofImagePublicId String?
+  dispatchedAt       DateTime?      @db.Timestamptz(6)
+  deliveredAt        DateTime?      @db.Timestamptz(6)
+  idempotencyKey     String?        @unique
+  createdAt          DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(6)
+
+  events DeliveryEvent[]
+
+  @@index([status])
+  @@index([vehicleId])
+}
+
+model DeliveryEvent {
+  id          String         @id @default(uuid())
+  deliveryId  String
+  delivery    Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  status      DeliveryStatus
+  latitude    Float?
+  longitude   Float?
+  notes       String?
+  recordedAt  DateTime       @default(now()) @db.Timestamptz(6)
+
+  @@index([deliveryId, recordedAt])
+}
+
+// ============================================================================
+// AI ORCHESTRATION, NOTIFICATIONS & IMMUTABLE AUDIT LOGS
+// ============================================================================
+
+model AgentWorkflow {
+  id             String        @id @default(uuid())
+  incidentId     String
+  incident       Incident      @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  currentState   WorkflowState @default(INCIDENT_RECEIVED)
+  idempotencyKey String        @unique
+  stepCount      Int           @default(0)
+  maxSteps       Int           @default(20)
+  aiUnavailable  Boolean       @default(false)
+  errorMessage   String?
+  startedAt      DateTime      @default(now()) @db.Timestamptz(6)
+  completedAt    DateTime?     @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
+
+  executions AgentExecution[]
+
+  @@index([incidentId, currentState])
+}
+
+model AgentExecution {
+  id              String               @id @default(uuid())
+  workflowId      String
+  workflow        AgentWorkflow        @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  agentName       String
+  status          AgentExecutionStatus @default(PENDING)
+  providerUsed    String?
+  modelUsed       String?
+  fallbackUsed    Boolean              @default(false)
+  fallbackReason  String?
+  latencyMs       Int                  @default(0)
+  retryCount      Int                  @default(0)
+  tokenUsage      Json?
+  errorCategory   String?
+  errorMessage    String?
+  inputSummary    Json                 @default("{}")
+  outputSummary   Json                 @default("{}")
+  startedAt       DateTime             @default(now()) @db.Timestamptz(6)
+  completedAt     DateTime?            @db.Timestamptz(6)
+
+  @@index([workflowId, startedAt])
+  @@index([agentName, status])
+}
+
+model Notification {
+  id          String              @id @default(uuid())
+  recipientId String?
+  recipient   User?               @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+  incidentId  String?
+  channel     NotificationChannel @default(IN_APP)
+  title       String
+  message     String
+  severity    SeverityLevel       @default(MODERATE)
+  isRead      Boolean             @default(false)
+  isDraft     Boolean             @default(false)
+  metadata    Json                @default("{}")
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+
+  @@index([recipientId, isRead])
+  @@index([incidentId])
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  actorId       String?
+  actor         User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorRole     String?
+  action        String
+  resourceType  String
+  resourceId    String?
+  correlationId String?
+  ipAddress     String?
+  userAgent     String?
+  beforeState   Json?
+  afterState    Json?
+  metadata      Json     @default("{}")
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([resourceType, resourceId])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+}
+
+// ============================================================================
+// CENTRALIZED RAG KNOWLEDGE BASE & PGVECTOR STORAGE
+// ============================================================================
+
+model KnowledgeDocument {
+  id                  String            @id @default(uuid())
+  code                String            @unique
+  title               String
+  fileName            String
+  mimeType            String
+  fileSizeBytes       Int
+  checksumSha256      String
+  cloudinaryUrl       String?
+  cloudinaryPublicId  String?
+  source              String
+  category            KnowledgeCategory
+  disasterType        String            @default("GENERAL")
+  geographicRegion    String            @default("ALL")
+  version             Int               @default(1)
+  isLatestVersion     Boolean           @default(true)
+  parentDocumentId    String?
+  accessScope         RoleName[]
+  ingestionStatus     IngestionStatus   @default(PENDING)
+  embeddingModel      String?
+  embeddingDimensions Int?
+  chunkCount          Int               @default(0)
+  errorMessage        String?
+  metadata            Json              @default("{}")
+  uploadedById        String?
+  uploadedBy          User?             @relation("KnowledgeUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  deletedAt           DateTime?         @db.Timestamptz(6)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(6)
+
+  chunks KnowledgeChunk[]
+
+  @@index([category, disasterType, geographicRegion])
+  @@index([ingestionStatus, isLatestVersion])
+  @@index([checksumSha256])
+}
+
+model KnowledgeChunk {
+  id               String                       @id @default(uuid())
+  documentId       String
+  document         KnowledgeDocument            @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentName     String
+  documentType     String
+  source           String
+  category         KnowledgeCategory
+  disasterType     String                       @default("GENERAL")
+  geographicRegion String                       @default("ALL")
+  pageNumber       Int                          @default(1)
+  sectionTitle     String?
+  chunkIndex       Int
+  content          String
+  tokenEstimate    Int                          @default(0)
+  accessScope      RoleName[]
+  version          Int                          @default(1)
+  embeddingModel   String
+  embedding        Unsupported("vector(768)")?
+  searchVector     Unsupported("tsvector")?
+  createdAt        DateTime                     @default(now()) @db.Timestamptz(6)
+
+  @@unique([documentId, chunkIndex])
+  @@index([category, disasterType, geographicRegion])
+}
+
+model RetrievalLog {
+  id                String   @id @default(uuid())
+  actorId           String?
+  actor             User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorRole         String?
+  module            String
+  queryText         String
+  intent            String?
+  filters           Json     @default("{}")
+  retrievedChunkIds Json     @default("[]")
+  citationCount     Int      @default(0)
+  vectorMatchCount  Int      @default(0)
+  ftsMatchCount     Int      @default(0)
+  topScore          Float?
+  embeddingProvider String?
+  embeddingModel    String?
+  llmProvider       String?
+  llmModel          String?
+  fallbackUsed      Boolean  @default(false)
+  latencyMs         Int      @default(0)
+  incidentId        String?
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([module, createdAt])
+  @@index([actorId, createdAt])
+  @@index([incidentId])
+}

@@ -1,0 +1,61 @@
+import { CONTRACT_VERSION } from '@resqnet/shared-contracts';
+
+export const openApiSpec = {
+  openapi: '3.0.3',
+  info: {
+    title: 'ResQNet AI REST API',
+    version: CONTRACT_VERSION,
+    description:
+      'Autonomous Emergency Response & Supply Chain Logistics Swarm API (Decision-support and coordination demonstrator — not a certified emergency dispatch system).',
+  },
+  servers: [{ url: '/api/v1' }],
+  components: {
+    securitySchemes: {
+      bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      cookieAuth: { type: 'apiKey', in: 'cookie', name: 'resqnet_access' },
+    },
+  },
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  paths: {
+    '/auth/login': { post: { summary: 'Authenticate user with email and password', tags: ['Auth'] } },
+    '/auth/register': { post: { summary: 'Register new viewer account', tags: ['Auth'] } },
+    '/auth/me': { get: { summary: 'Get authenticated user profile', tags: ['Auth'] } },
+    '/dashboard': { get: { summary: 'Operational dashboard KPIs and live summaries', tags: ['Dashboard'] } },
+    '/incidents': {
+      get: { summary: 'List incidents', tags: ['Incidents'] },
+      post: { summary: 'Create new incident with duplicate detection', tags: ['Incidents'] },
+    },
+    '/incidents/{id}/confirm': { post: { summary: 'Confirm manual/candidate incident', tags: ['Incidents'] } },
+    '/assessments/run': { post: { summary: 'Run weather-aware deterministic assessment', tags: ['Assessments'] } },
+    '/affected-zones': { get: { summary: 'List affected zones', tags: ['Zones'] }, post: { summary: 'Add affected zone', tags: ['Zones'] } },
+    '/resources': { get: { summary: 'List warehouse inventory', tags: ['Inventory'] }, post: { summary: 'Add inventory batch', tags: ['Inventory'] } },
+    '/warehouses': { get: { summary: 'List warehouses', tags: ['Warehouses'] }, post: { summary: 'Create warehouse', tags: ['Warehouses'] } },
+    '/suppliers': { get: { summary: 'List suppliers', tags: ['Suppliers'] }, post: { summary: 'Add supplier', tags: ['Suppliers'] } },
+    '/fleet': { get: { summary: 'List fleet vehicles', tags: ['Fleet'] }, post: { summary: 'Add vehicle', tags: ['Fleet'] } },
+    '/drivers': { get: { summary: 'List drivers', tags: ['Drivers'] }, post: { summary: 'Add driver', tags: ['Drivers'] } },
+    '/road-hazards': { get: { summary: 'List road hazard segments', tags: ['Road Hazards'] }, post: { summary: 'Report road hazard', tags: ['Road Hazards'] } },
+    '/routes/plan': { post: { summary: 'Plan OSRM + hazard-filtered route', tags: ['Routes'] } },
+    '/relief-plans/generate': { post: { summary: 'Run multi-agent workflow & generate relief plan', tags: ['Relief Plans'] } },
+    '/approvals/{id}/decide': { post: { summary: 'Approve/reject/modify relief plan (human-in-the-loop)', tags: ['Approvals'] } },
+    '/relief-orders': { get: { summary: 'List relief orders', tags: ['Orders'] } },
+    '/deliveries': { get: { summary: 'List deliveries', tags: ['Deliveries'] } },
+    '/deliveries/{id}/status': { patch: { summary: 'Update delivery status and GPS telemetry', tags: ['Deliveries'] } },
+    '/agents/health': { get: { summary: 'Sanitized AI provider health status', tags: ['AI Agents'] } },
+    '/agents/workflows': { get: { summary: 'List agent workflows and executions', tags: ['AI Agents'] } },
+    '/notifications': { get: { summary: 'List notifications', tags: ['Notifications'] } },
+    '/analytics': { get: { summary: 'Operational analytics summary', tags: ['Analytics'] } },
+    '/audit-logs': { get: { summary: 'Immutable audit log viewer', tags: ['Audit Logs'] } },
+    '/media/upload': { post: { summary: 'Upload image directly to Cloudinary', tags: ['Media'] } },
+    '/knowledge/documents': {
+      get: { summary: 'List authorized Knowledge Base SOP/manual documents', tags: ['Knowledge Base'] },
+      post: { summary: 'Upload and ingest PDF/DOCX/TXT/CSV document into pgvector KB', tags: ['Knowledge Base'] },
+    },
+    '/knowledge/ingestion-status': { get: { summary: 'Get KB document ingestion & chunk indexing summary', tags: ['Knowledge Base'] } },
+    '/knowledge/documents/{id}/reindex': { post: { summary: 'Re-index document chunks and embeddings', tags: ['Knowledge Base'] } },
+    '/rag/query': { post: { summary: 'Run centralized hybrid RAG query + live operational DB context with citations', tags: ['RAG Engine'] } },
+    '/rag/retrieve': { post: { summary: 'Retrieve RBAC-scoped hybrid pgvector + FTS document chunks', tags: ['RAG Engine'] } },
+    '/rag/health': { get: { summary: 'Inspect pgvector & embedding gateway health', tags: ['RAG Engine'] } },
+    '/rag/logs': { get: { summary: 'Audit centralized RAG retrieval logs', tags: ['RAG Engine'] } },
+    '/demo/reset': { post: { summary: 'Reset simulated Hyderabad flood demonstration scenario', tags: ['Demo'] } },
+  },
+};
