@@ -3,6 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { MapContainer, TileLayer, Marker, Popup, Circle, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import { apiFetch } from '../lib/api';
+import {
+  AffectedZoneRecord,
+  IncidentSummary,
+  RoadHazardRecord,
+  RouteRecord,
+  SupplierRecord,
+  VehicleRecord,
+  WarehouseRecord,
+} from '../lib/types';
 import { Card, CardHeader, StatusBadge, SimulatedBadge } from '../components/ui/primitives';
 
 const createDotIcon = (color: string) =>
@@ -30,15 +39,15 @@ export function OperationsMapPage() {
     hazards: true,
     routes: true,
   });
-  const [selectedDetail, setSelectedDetail] = useState<{ title: string; details: Record<string, unknown> } | null>(null);
+  const [selectedDetail, setSelectedDetail] = useState<{ title: string; details: object } | null>(null);
 
-  const { data: incidents = [] } = useQuery({ queryKey: ['incidents'], queryFn: () => apiFetch<any[]>('/incidents') });
-  const { data: zones = [] } = useQuery({ queryKey: ['zones'], queryFn: () => apiFetch<any[]>('/affected-zones') });
-  const { data: warehouses = [] } = useQuery({ queryKey: ['warehouses'], queryFn: () => apiFetch<any[]>('/warehouses') });
-  const { data: suppliers = [] } = useQuery({ queryKey: ['suppliers'], queryFn: () => apiFetch<any[]>('/suppliers') });
-  const { data: vehicles = [] } = useQuery({ queryKey: ['fleet'], queryFn: () => apiFetch<any[]>('/fleet') });
-  const { data: hazards = [] } = useQuery({ queryKey: ['road-hazards'], queryFn: () => apiFetch<any[]>('/road-hazards') });
-  const { data: routes = [] } = useQuery({ queryKey: ['routes'], queryFn: () => apiFetch<any[]>('/routes') });
+  const { data: incidents = [] } = useQuery({ queryKey: ['incidents'], queryFn: () => apiFetch<IncidentSummary[]>('/incidents') });
+  const { data: zones = [] } = useQuery({ queryKey: ['zones'], queryFn: () => apiFetch<AffectedZoneRecord[]>('/affected-zones') });
+  const { data: warehouses = [] } = useQuery({ queryKey: ['warehouses'], queryFn: () => apiFetch<WarehouseRecord[]>('/warehouses') });
+  const { data: suppliers = [] } = useQuery({ queryKey: ['suppliers'], queryFn: () => apiFetch<SupplierRecord[]>('/suppliers') });
+  const { data: vehicles = [] } = useQuery({ queryKey: ['fleet'], queryFn: () => apiFetch<VehicleRecord[]>('/fleet') });
+  const { data: hazards = [] } = useQuery({ queryKey: ['road-hazards'], queryFn: () => apiFetch<RoadHazardRecord[]>('/road-hazards') });
+  const { data: routes = [] } = useQuery({ queryKey: ['routes'], queryFn: () => apiFetch<RouteRecord[]>('/routes') });
 
   const toggle = (key: keyof typeof filters) => setFilters((f) => ({ ...f, [key]: !f[key] }));
 
@@ -96,7 +105,7 @@ export function OperationsMapPage() {
 
               {filters.hazards &&
                 hazards.map((h) => {
-                  const coords = (h.geometryGeoJson?.coordinates || []).map((c: number[]) => [c[1], c[0]]);
+                  const coords = (h.geometryGeoJson?.coordinates || []).map((c: number[]): [number, number] => [c[1], c[0]]);
                   const color =
                     h.hazardStatus === 'FLOODED' || h.hazardStatus === 'BLOCKED'
                       ? '#DC2626'
@@ -117,7 +126,7 @@ export function OperationsMapPage() {
 
               {filters.routes &&
                 routes.map((r) => {
-                  const coords = (r.geometryGeoJson?.coordinates || []).map((c: number[]) => [c[1], c[0]]);
+                  const coords = (r.geometryGeoJson?.coordinates || []).map((c: number[]): [number, number] => [c[1], c[0]]);
                   return coords.length >= 2 ? (
                     <Polyline
                       key={r.id}
@@ -186,7 +195,7 @@ export function OperationsMapPage() {
                   .map((v) => (
                     <Marker
                       key={v.id}
-                      position={[v.currentLatitude, v.currentLongitude]}
+                      position={[v.currentLatitude!, v.currentLongitude!]}
                       icon={ICONS.vehicle}
                       eventHandlers={{
                         click: () => setSelectedDetail({ title: `Vehicle: ${v.registrationNo}`, details: v }),
@@ -220,11 +229,11 @@ export function OperationsMapPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-[#12304A]">{selectedDetail.title}</span>
-                    <SimulatedBadge isSimulated={Boolean(selectedDetail.details.isSimulated)} />
+                    <SimulatedBadge isSimulated={Boolean((selectedDetail.details as Record<string, unknown>).isSimulated)} />
                   </div>
-                  {Boolean(selectedDetail.details.status || selectedDetail.details.hazardStatus) && (
+                  {Boolean((selectedDetail.details as Record<string, unknown>).status || (selectedDetail.details as Record<string, unknown>).hazardStatus) && (
                     <StatusBadge
-                      status={String(selectedDetail.details.status || selectedDetail.details.hazardStatus)}
+                      status={String((selectedDetail.details as Record<string, unknown>).status || (selectedDetail.details as Record<string, unknown>).hazardStatus)}
                     />
                   )}
                   <pre className="max-h-64 overflow-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[11px] text-[#12304A]">

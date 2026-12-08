@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Sparkles, Send, Database, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { IncidentSummary, RagQueryResponse } from '../lib/types';
 import { Button, Card, CardHeader, StatusBadge } from '../components/ui/primitives';
 import { RAGCitationsPanel } from '../components/rag/RAGCitationsPanel';
 
@@ -33,16 +34,16 @@ export function AIAssistantPage() {
   const [module, setModule] = useState<string>('ai_assistant');
   const [incidentId, setIncidentId] = useState<string>('');
   const [preferredProvider, setPreferredProvider] = useState<string>('');
-  const [response, setResponse] = useState<any | null>(null);
+  const [response, setResponse] = useState<RagQueryResponse | null>(null);
 
   const { data: incidents = [] } = useQuery({
     queryKey: ['incidents-mini'],
-    queryFn: () => apiFetch<any[]>('/incidents?limit=25'),
+    queryFn: () => apiFetch<IncidentSummary[]>('/incidents?limit=25'),
   });
 
   const askMutation = useMutation({
     mutationFn: (payload: { query: string; module: string }) =>
-      apiFetch<any>('/rag/query', {
+      apiFetch<RagQueryResponse>('/rag/query', {
         method: 'POST',
         body: JSON.stringify({
           query: payload.query,
@@ -119,7 +120,7 @@ export function AIAssistantPage() {
                 className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#12304A] focus:border-[#2563EB] focus:outline-none"
               >
                 <option value="">All Active Incidents</option>
-                {incidents.map((inc: any) => (
+                {incidents.map((inc: IncidentSummary) => (
                   <option key={inc.id} value={inc.id}>
                     {inc.code} — {inc.title}
                   </option>
@@ -231,7 +232,7 @@ export function AIAssistantPage() {
               {response.intent !== 'GENERAL_GREETING' && <RAGCitationsPanel
                 citations={response.citations || []}
                 missingInformation={response.missingInformation || []}
-                uncertainty={response.uncertainty}
+                uncertainty={response.uncertainty ?? undefined}
                 title="Retrieved Knowledge Base Citations"
               />}
             </div>

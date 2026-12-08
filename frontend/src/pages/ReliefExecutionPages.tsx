@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
+import {
+  DeliveryEventRecord,
+  DeliveryRecord,
+  ReliefOrderItemRecord,
+  ReliefOrderRecord,
+  ReliefPlanRecord,
+} from '../lib/types';
 import { toast } from '../lib/toast';
 import { ACTION_ROLES, PAGE_ROLES, hasRole } from '../lib/rbac';
 import { useAuthStore } from '../store/authStore';
@@ -13,7 +20,7 @@ export function ReliefPlansPage() {
   const canApprovals = hasRole(role, PAGE_ROLES['/approvals']);
   const { data: plans = [], isLoading } = useQuery({
     queryKey: ['relief-plans'],
-    queryFn: () => apiFetch<any[]>('/relief-plans'),
+    queryFn: () => apiFetch<ReliefPlanRecord[]>('/relief-plans'),
   });
 
   return (
@@ -133,7 +140,7 @@ export function ReliefOrdersPage() {
   const [cancelTarget, setCancelTarget] = useState<{ id: string; code: string } | null>(null);
   const { data: orders = [] } = useQuery({
     queryKey: ['relief-orders'],
-    queryFn: () => apiFetch<any[]>('/relief-orders'),
+    queryFn: () => apiFetch<ReliefOrderRecord[]>('/relief-orders'),
   });
 
   const cancelMutation = useMutation({
@@ -183,7 +190,7 @@ export function ReliefOrdersPage() {
                         size="sm"
                         variant="danger"
                         disabled={cancelMutation.isPending && cancelMutation.variables === o.id}
-                        onClick={() => setCancelTarget({ id: o.id, code: o.orderCode })}
+                        onClick={() => setCancelTarget({ id: o.id, code: o.orderCode || o.orderNumber || o.id })}
                       >
                         Cancel & Release Stock
                       </Button>
@@ -191,7 +198,7 @@ export function ReliefOrdersPage() {
                   </div>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {(o.items || []).map((it: any) => (
+                  {(o.items || []).map((it: ReliefOrderItemRecord) => (
                     <span key={it.id} className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] text-[#12304A]">
                       {it.itemName}: <strong>{it.quantity}</strong> {it.unit}
                     </span>
@@ -226,7 +233,7 @@ export function DeliveriesPage() {
 
   const { data: deliveries = [] } = useQuery({
     queryKey: ['deliveries'],
-    queryFn: () => apiFetch<any[]>('/deliveries'),
+    queryFn: () => apiFetch<DeliveryRecord[]>('/deliveries'),
     refetchInterval: 10000,
   });
 
@@ -332,7 +339,7 @@ export function DeliveriesPage() {
               <div className="mt-3 border-t border-[#E2E8F0] pt-2">
                 <div className="text-[11px] font-semibold text-[#64748B]">Delivery Events</div>
                 <div className="mt-1 space-y-1">
-                  {(d.events || []).slice(0, 4).map((ev: any) => (
+                  {(d.events || []).slice(0, 4).map((ev: DeliveryEventRecord) => (
                     <div key={ev.id} className="text-[11px] text-[#64748B]">
                       [{new Date(ev.recordedAt).toLocaleTimeString()}] <strong className="text-[#12304A]">{ev.status}</strong> — {ev.notes}
                     </div>

@@ -12,6 +12,12 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import {
+  KnowledgeChunkRecord,
+  KnowledgeDocumentRecord,
+  KnowledgeIngestionStatus,
+  RagHealthStatus,
+} from '../lib/types';
 import { ALL_ROLES, ACTION_ROLES, RoleName, hasRole } from '../lib/rbac';
 import { useAuthStore } from '../store/authStore';
 import { Button, Card, CardHeader, StatusBadge } from '../components/ui/primitives';
@@ -69,12 +75,12 @@ export function KnowledgeBasePage() {
 
   const { data: statusSummary } = useQuery({
     queryKey: ['knowledge-status'],
-    queryFn: () => apiFetch<any>('/knowledge/ingestion-status'),
+    queryFn: () => apiFetch<KnowledgeIngestionStatus>('/knowledge/ingestion-status'),
   });
 
   const { data: ragHealth } = useQuery({
     queryKey: ['rag-health'],
-    queryFn: () => apiFetch<any>('/rag/health'),
+    queryFn: () => apiFetch<RagHealthStatus>('/rag/health'),
   });
 
   const queryStr = new URLSearchParams({
@@ -86,12 +92,12 @@ export function KnowledgeBasePage() {
 
   const { data: documents = [], isLoading } = useQuery({
     queryKey: ['knowledge-documents', queryStr],
-    queryFn: () => apiFetch<any[]>(`/knowledge/documents?${queryStr}`),
+    queryFn: () => apiFetch<KnowledgeDocumentRecord[]>(`/knowledge/documents?${queryStr}`),
   });
 
   const { data: inspectedDoc, isLoading: inspecting } = useQuery({
     queryKey: ['knowledge-document-detail', inspectDocId],
-    queryFn: () => apiFetch<any>(`/knowledge/documents/${inspectDocId}`),
+    queryFn: () => apiFetch<KnowledgeDocumentRecord>(`/knowledge/documents/${inspectDocId}`),
     enabled: Boolean(inspectDocId),
   });
 
@@ -104,7 +110,7 @@ export function KnowledgeBasePage() {
         throw new Error('Only PDF, DOCX, TXT, and CSV files are accepted.');
       }
       const contentBase64 = await fileToBase64(selectedFile);
-      return apiFetch<any>('/knowledge/documents', {
+      return apiFetch<KnowledgeDocumentRecord>('/knowledge/documents', {
         method: 'POST',
         body: JSON.stringify({
           title: title.trim() || selectedFile.name,
@@ -140,7 +146,7 @@ export function KnowledgeBasePage() {
   });
 
   const reindexMutation = useMutation({
-    mutationFn: (id: string) => apiFetch<any>(`/knowledge/documents/${id}/reindex`, { method: 'POST' }),
+    mutationFn: (id: string) => apiFetch<KnowledgeDocumentRecord>(`/knowledge/documents/${id}/reindex`, { method: 'POST' }),
     onSuccess: (doc) => {
       setFeedback({
         type: doc.ingestionStatus === 'INDEXED' ? 'ok' : 'err',
@@ -494,7 +500,7 @@ export function KnowledgeBasePage() {
             <div className="py-4 text-xs text-[#64748B]">Loading chunks...</div>
           ) : (
             <div className="mt-4 max-h-96 space-y-2.5 overflow-auto pr-1">
-              {(inspectedDoc?.chunks || []).map((ch: any) => (
+              {(inspectedDoc?.chunks || []).map((ch: KnowledgeChunkRecord) => (
                 <div key={ch.id} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
                   <div className="flex items-center justify-between text-[11px] font-semibold text-[#2563EB]">
                     <span>

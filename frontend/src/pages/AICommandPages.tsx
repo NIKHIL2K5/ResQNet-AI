@@ -3,6 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { Cpu, ArrowRight } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import {
+  AgentExecutionRecord,
+  AgentHealthResponse,
+  WorkflowRunRecord,
+} from '../lib/types';
 import { StaggerReveal } from '../lib/motion';
 import { Card, CardHeader, StatusBadge } from '../components/ui/primitives';
 
@@ -23,7 +28,7 @@ const WORKFLOW_STATES = [
 export function AICommandCenterPage() {
   const { data: workflows = [], isLoading } = useQuery({
     queryKey: ['workflows'],
-    queryFn: () => apiFetch<any[]>('/agents/workflows'),
+    queryFn: () => apiFetch<WorkflowRunRecord[]>('/agents/workflows'),
     refetchInterval: 8000,
   });
 
@@ -93,7 +98,7 @@ export function AICommandCenterPage() {
                 }
               />
               <StaggerReveal className="grid grid-cols-1 gap-3 p-5 md:grid-cols-2 xl:grid-cols-4">
-                {(wf.executions || []).map((ex: any) => (
+                {(wf.executions || []).map((ex: AgentExecutionRecord) => (
                   <Link
                     key={ex.id}
                     to={`/ai-command/executions/${ex.id}`}
@@ -129,7 +134,7 @@ export function AgentExecutionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: ex, isLoading, isError, error } = useQuery({
     queryKey: ['agent-execution', id],
-    queryFn: () => apiFetch<any>(`/agents/executions/${id}`),
+    queryFn: () => apiFetch<AgentExecutionRecord>(`/agents/executions/${id}`),
     enabled: Boolean(id),
   });
 
@@ -181,7 +186,7 @@ export function AgentExecutionDetailPage() {
 export function ProviderHealthPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['provider-health'],
-    queryFn: () => apiFetch<any>('/agents/health'),
+    queryFn: () => apiFetch<AgentHealthResponse>('/agents/health'),
     refetchInterval: 10000,
   });
 
@@ -225,7 +230,7 @@ export function ProviderHealthPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {(data.providers || []).map((p: any) => (
+            {(data.providers || []).map((p) => (
               <Card key={p.provider} interactive className="p-5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold uppercase text-[#12304A]">{p.provider}</span>

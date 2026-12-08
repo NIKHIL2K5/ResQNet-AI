@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { apiFetch } from '../lib/api';
+import {
+  AnalyticsSummary,
+  AuditLogRecord,
+  ReliefPlanRecord,
+  UserAccountRecord,
+} from '../lib/types';
 import { toast } from '../lib/toast';
 import { Card, CardHeader, StatusBadge } from '../components/ui/primitives';
 import { useAuthStore } from '../store/authStore';
@@ -9,10 +15,10 @@ import { useAuthStore } from '../store/authStore';
 export function AnalyticsPage() {
   const { data } = useQuery({
     queryKey: ['analytics'],
-    queryFn: () => apiFetch<any>('/analytics'),
+    queryFn: () => apiFetch<AnalyticsSummary>('/analytics'),
   });
 
-  const agentChartData = (data?.executionsByAgent || []).map((row: any) => ({
+  const agentChartData = (data?.executionsByAgent || []).map((row) => ({
     name: `${String(row.agentName ?? 'agent').replace('_agent', '')} (${row.status})`,
     count: row._count?.id || 0,
     avgLatencyMs: Math.round(row._avg?.latencyMs || 0),
@@ -44,7 +50,7 @@ export function AnalyticsPage() {
         <Card>
           <CardHeader title="Recent Relief Plans Optimization Summary" />
           <div className="divide-y divide-[#E2E8F0] p-4 text-xs">
-            {(data?.recentPlans || []).map((p: any) => (
+            {(data?.recentPlans || []).map((p: ReliefPlanRecord) => (
               <div key={p.id} className="flex items-center justify-between py-2.5">
                 <span className="font-mono font-semibold text-[#2563EB]">{p.code}</span>
                 <div className="flex gap-2">
@@ -70,7 +76,7 @@ export function AuditLogsPage() {
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ['audit-logs', debouncedFilter],
     queryFn: () =>
-      apiFetch<any[]>(`/audit-logs${debouncedFilter ? `?action=${encodeURIComponent(debouncedFilter)}` : ''}`),
+      apiFetch<AuditLogRecord[]>(`/audit-logs${debouncedFilter ? `?action=${encodeURIComponent(debouncedFilter)}` : ''}`),
     placeholderData: (prev) => prev,
   });
 
@@ -132,7 +138,7 @@ export function SettingsPage() {
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => apiFetch<any[]>('/users'),
+    queryFn: () => apiFetch<UserAccountRecord[]>('/users'),
     enabled: isAdmin,
   });
 

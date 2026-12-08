@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ShieldAlert, WifiOff } from 'lucide-react';
-import { useAuthStore } from './store/authStore';
+import { AuthUser, useAuthStore } from './store/authStore';
 import { ApiError, apiFetch, isAuthRejection } from './lib/api';
 import { toast, errorMessage } from './lib/toast';
 import { Toaster } from './components/ui/Toaster';
@@ -104,7 +104,7 @@ function ProtectedRoutes() {
         return;
       }
       try {
-        const me = await apiFetch<any>('/auth/me');
+        const me = await apiFetch<AuthUser>('/auth/me');
         if (active) {
           setSession(me);
         }

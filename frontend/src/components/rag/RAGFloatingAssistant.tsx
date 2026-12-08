@@ -2,10 +2,11 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { ChevronDown, Loader2, MessageCircle, Plus, Send, Sparkles, X } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { RagQueryResponse } from '../../lib/types';
 import { RAGCitationsPanel } from './RAGCitationsPanel';
 
 type ChatTurn = { role: 'user' | 'assistant'; content: string };
-type ChatMessage = ChatTurn & { id: number; response?: any };
+type ChatMessage = ChatTurn & { id: number; response?: RagQueryResponse };
 
 export function RAGFloatingAssistant({ className = '' }: { className?: string }) {
   const [open, setOpen] = useState(false);
@@ -13,7 +14,7 @@ export function RAGFloatingAssistant({ className = '' }: { className?: string })
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const ask = useMutation({
-    mutationFn: ({ question, history }: { question: string; history: ChatTurn[] }) => apiFetch<any>('/rag/public-query', {
+    mutationFn: ({ question, history }: { question: string; history: ChatTurn[] }) => apiFetch<RagQueryResponse>('/rag/public-query', {
       method: 'POST',
       body: JSON.stringify({ query: question, module: 'public_assistant', topK: 5, conversationHistory: history }),
     }),
@@ -71,7 +72,7 @@ export function RAGFloatingAssistant({ className = '' }: { className?: string })
                     <p className="whitespace-pre-wrap">{message.content}</p>
                   </div>}
                   {message.role === 'user' && <p className="whitespace-pre-wrap">{message.content}</p>}
-                  {message.response && message.response.intent !== 'GENERAL_GREETING' && <RAGCitationsPanel citations={message.response.citations || []} missingInformation={message.response.missingInformation || []} uncertainty={message.response.uncertainty} title="Sources" />}
+                  {message.response && message.response.intent !== 'GENERAL_GREETING' && <RAGCitationsPanel citations={message.response.citations || []} missingInformation={message.response.missingInformation || []} uncertainty={message.response.uncertainty ?? undefined} title="Sources" />}
                 </div>)}
                 {ask.isPending && <div className="mr-3 flex items-center gap-2 rounded-xl bg-blue-50 p-3 text-xs text-[#2563EB]"><Loader2 className="h-4 w-4 animate-spin" />Retrieving evidence and preparing an answer…</div>}
                 <div ref={messagesEndRef} />

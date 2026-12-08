@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
+import {
+  AffectedZoneRecord,
+  DriverRecord,
+  RoadHazardRecord,
+  RoutePlanResult,
+  RouteRecord,
+  VehicleRecord,
+  WarehouseRecord,
+} from '../lib/types';
 import { toast } from '../lib/toast';
 import { ACTION_ROLES, hasRole } from '../lib/rbac';
 import { useAuthStore } from '../store/authStore';
@@ -12,11 +21,11 @@ export function FleetPage() {
   const queryClient = useQueryClient();
   const { data: vehicles = [] } = useQuery({
     queryKey: ['fleet'],
-    queryFn: () => apiFetch<any[]>('/fleet'),
+    queryFn: () => apiFetch<VehicleRecord[]>('/fleet'),
   });
   const { data: drivers = [] } = useQuery({
     queryKey: ['drivers'],
-    queryFn: () => apiFetch<any[]>('/drivers'),
+    queryFn: () => apiFetch<DriverRecord[]>('/drivers'),
   });
 
   const statusMutation = useMutation({
@@ -110,16 +119,16 @@ export function RoutesPage() {
   const queryClient = useQueryClient();
   const [warehouseId, setWarehouseId] = useState('');
   const [zoneId, setZoneId] = useState('');
-  const [planResult, setPlanResult] = useState<any>(null);
+  const [planResult, setPlanResult] = useState<RoutePlanResult | null>(null);
 
-  const { data: warehouses = [] } = useQuery({ queryKey: ['warehouses'], queryFn: () => apiFetch<any[]>('/warehouses') });
-  const { data: zones = [] } = useQuery({ queryKey: ['zones'], queryFn: () => apiFetch<any[]>('/affected-zones') });
-  const { data: hazards = [] } = useQuery({ queryKey: ['road-hazards'], queryFn: () => apiFetch<any[]>('/road-hazards') });
-  const { data: routes = [] } = useQuery({ queryKey: ['routes'], queryFn: () => apiFetch<any[]>('/routes') });
+  const { data: warehouses = [] } = useQuery({ queryKey: ['warehouses'], queryFn: () => apiFetch<WarehouseRecord[]>('/warehouses') });
+  const { data: zones = [] } = useQuery({ queryKey: ['zones'], queryFn: () => apiFetch<AffectedZoneRecord[]>('/affected-zones') });
+  const { data: hazards = [] } = useQuery({ queryKey: ['road-hazards'], queryFn: () => apiFetch<RoadHazardRecord[]>('/road-hazards') });
+  const { data: routes = [] } = useQuery({ queryKey: ['routes'], queryFn: () => apiFetch<RouteRecord[]>('/routes') });
 
   const planRouteMutation = useMutation({
     mutationFn: () =>
-      apiFetch<any>('/routes/plan', {
+      apiFetch<RoutePlanResult>('/routes/plan', {
         method: 'POST',
         body: JSON.stringify({ warehouseId, affectedZoneId: zoneId }),
       }),

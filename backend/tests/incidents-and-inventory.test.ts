@@ -8,6 +8,7 @@ import { reliefOrdersService } from '../src/modules/relief-orders/relief-orders.
 import { reliefOrdersRepository } from '../src/modules/relief-orders/relief-orders.repository';
 import { assessmentsService } from '../src/modules/assessments/assessments.service';
 import { assessmentsRepository } from '../src/modules/assessments/assessments.repository';
+import { ragService } from '../src/modules/rag/rag.service';
 import { auditLogsService } from '../src/modules/audit-logs/audit-logs.service';
 import { prisma } from '../src/config/prisma';
 import * as externalApis from '../src/integrations/external-apis';
@@ -77,6 +78,12 @@ describe('Incident, Weather & Inventory Production Edge Cases', () => {
       ok: false,
       error: 'Open-Meteo HTTP 503',
     });
+    vi.spyOn(ragService, 'retrieveChunks').mockResolvedValue({
+      citations: [],
+      evidenceFound: false,
+      missingInformation: [],
+      uncertainty: '',
+    } as any);
     const createAssess = vi.spyOn(assessmentsRepository, 'createAssessment').mockResolvedValue({
       id: 'ass-1',
       severity: SeverityLevel.HIGH,

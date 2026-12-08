@@ -55,7 +55,7 @@ export function LoginPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [quickSigningEmail, setQuickSigningEmail] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -143,7 +143,7 @@ export function LoginPage() {
   };
 
   return (
-    <div
+    <main
       ref={containerRef}
       className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4 sm:p-6"
     >
@@ -204,7 +204,7 @@ export function LoginPage() {
                   )}
                 </div>
 
-                <p className="text-[11px] font-medium text-[#0D9488]">One-click roles &amp; demo credentials below</p>
+                <p className="text-[11px] font-medium text-[#0F766E]">One-click roles &amp; demo credentials below</p>
 
                 {serverError && (
                     <div role="alert" aria-live="assertive" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
@@ -397,6 +397,6 @@ export function LoginPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, XCircle, Edit3, ShieldAlert } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import {
+  AllocationEntry,
+  ApprovalRecord,
+  ExcludedResourceEntry,
+  UnmetNeedEntry,
+  VehicleAssignmentEntry,
+} from '../lib/types';
 import { Button, Card, CardHeader, StatusBadge, SimulatedBadge, ConfirmDialog } from '../components/ui/primitives';
 import { RAGCitationsPanel } from '../components/rag/RAGCitationsPanel';
 
@@ -17,7 +24,7 @@ export function ApprovalCenterPage() {
 
   const { data: approvals = [], isLoading } = useQuery({
     queryKey: ['approvals'],
-    queryFn: () => apiFetch<any[]>('/approvals'),
+    queryFn: () => apiFetch<ApprovalRecord[]>('/approvals'),
   });
 
   const decideMutation = useMutation({
@@ -103,7 +110,7 @@ export function ApprovalCenterPage() {
                     <div>
                       <div className="mb-2 font-semibold text-[#12304A]">Resource Allocations ({allocations.length})</div>
                       <div className="max-h-44 space-y-1.5 overflow-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                        {allocations.map((a: any, i: number) => (
+                        {allocations.map((a: AllocationEntry, i: number) => (
                           <div key={i} className="flex justify-between text-[11px] text-[#12304A]">
                             <span>{a.zoneName}: {a.itemName} ({a.warehouseName})</span>
                             <strong className="font-mono text-[#0D9488]">{a.quantity} {a.unit}</strong>
@@ -115,7 +122,7 @@ export function ApprovalCenterPage() {
                     <div>
                       <div className="mb-2 font-semibold text-[#12304A]">Vehicle Assignments ({vehicles.length})</div>
                       <div className="max-h-44 space-y-1.5 overflow-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                        {vehicles.map((v: any, i: number) => (
+                        {vehicles.map((v: VehicleAssignmentEntry, i: number) => (
                           <div key={i} className="flex justify-between text-[11px] text-[#12304A]">
                             <span>{v.registrationNo} → {v.zoneName}</span>
                             <strong className="font-mono text-[#2563EB]">{v.assignedWeightKg}/{v.maxWeightKg} kg ({v.utilizationPct}%)</strong>
@@ -132,7 +139,7 @@ export function ApprovalCenterPage() {
                           <div className="flex items-center gap-1.5 font-semibold text-amber-800">
                             <ShieldAlert className="h-4 w-4 text-amber-600" /> Unmet Demand Warnings ({unmet.length})
                           </div>
-                          {unmet.map((u: any, i: number) => (
+                          {unmet.map((u: UnmetNeedEntry, i: number) => (
                             <div key={i} className="mt-1 text-[11px] text-amber-700">
                               {u.zoneName} — {u.category}: short by {u.unmetQuantity} {u.unit} ({u.reason})
                             </div>
@@ -142,7 +149,7 @@ export function ApprovalCenterPage() {
                       {excluded.length > 0 && (
                         <div className="rounded-xl border border-red-200 bg-red-50 p-3">
                           <div className="font-semibold text-[#DC2626]">Excluded Hazardous Roads ({excluded.length})</div>
-                          {excluded.map((r: any, i: number) => (
+                          {excluded.map((r: ExcludedResourceEntry, i: number) => (
                             <div key={i} className="mt-1 text-[11px] text-red-700">
                               {r.name} ({r.status}): {r.reason}
                             </div>
@@ -175,7 +182,7 @@ export function ApprovalCenterPage() {
                         <Button
                           variant="success"
                           onClick={() =>
-                            setPendingConfirm({ approvalId: apr.id, decision: 'APPROVE', planCode: plan?.code })
+                            setPendingConfirm({ approvalId: apr.id, decision: 'APPROVE', planCode: plan?.code || 'PLAN' })
                           }
                         >
                           <CheckCircle2 className="h-4 w-4" /> Approve & Reserve Inventory
@@ -186,7 +193,7 @@ export function ApprovalCenterPage() {
                             setPendingConfirm({
                               approvalId: apr.id,
                               decision: 'REQUEST_MODIFICATION',
-                              planCode: plan?.code,
+                              planCode: plan?.code || 'PLAN',
                             })
                           }
                         >
@@ -195,7 +202,7 @@ export function ApprovalCenterPage() {
                         <Button
                           variant="danger"
                           onClick={() =>
-                            setPendingConfirm({ approvalId: apr.id, decision: 'REJECT', planCode: plan?.code })
+                            setPendingConfirm({ approvalId: apr.id, decision: 'REJECT', planCode: plan?.code || 'PLAN' })
                           }
                         >
                           <XCircle className="h-4 w-4" /> Reject Plan

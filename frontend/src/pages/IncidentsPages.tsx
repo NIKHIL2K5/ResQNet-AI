@@ -3,6 +3,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { Plus, CheckCircle2, CloudRain, Cpu, BookOpen, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
+import {
+  AffectedZoneRecord,
+  AgentExecutionRecord,
+  AutonomyCheck,
+  IncidentSummary,
+  RagQueryResponse,
+  ReliefPlanRecord,
+  WeatherObservationRecord,
+  WorkflowRunRecord,
+} from '../lib/types';
 import { ACTION_ROLES, PAGE_ROLES, hasRole } from '../lib/rbac';
 import { useAuthStore } from '../store/authStore';
 import {
@@ -42,7 +52,7 @@ export function IncidentsListPage() {
 
   const { data: incidents = [], isLoading, isError, error: incidentsError } = useQuery({
     queryKey: ['incidents'],
-    queryFn: () => apiFetch<any[]>('/incidents'),
+    queryFn: () => apiFetch<IncidentSummary[]>('/incidents'),
   });
 
   const createMutation = useMutation({
@@ -257,17 +267,17 @@ export function IncidentDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [actionMsg, setActionMsg] = useState<string | null>(null);
-  const [sopGuidance, setSopGuidance] = useState<any | null>(null);
+  const [sopGuidance, setSopGuidance] = useState<RagQueryResponse | null>(null);
   const [autonomyMode, setAutonomyMode] = useState<'HUMAN_IN_THE_LOOP' | 'BOUNDED_AUTONOMY'>('HUMAN_IN_THE_LOOP');
 
   const sopMutation = useMutation({
-    mutationFn: () => apiFetch<any>(`/incidents/${id}/rag-guidance`),
+    mutationFn: () => apiFetch<RagQueryResponse>(`/incidents/${id}/rag-guidance`),
     onSuccess: (data) => setSopGuidance(data),
   });
 
   const { data: incident, isLoading, isError, error: incidentError } = useQuery({
     queryKey: ['incidents', id],
-    queryFn: () => apiFetch<any>(`/incidents/${id}`),
+    queryFn: () => apiFetch<IncidentSummary>(`/incidents/${id}`),
     enabled: Boolean(id),
   });
 
@@ -293,11 +303,11 @@ export function IncidentDetailPage() {
 
   const planMutation = useMutation({
     mutationFn: () =>
-      apiFetch('/relief-plans/generate', {
+      apiFetch<ReliefPlanRecord>('/relief-plans/generate', {
         method: 'POST',
         body: JSON.stringify({ incidentId: id, planningPeriodDays: 3, fallbackEnabled: true, autonomyMode }),
       }),
-    onSuccess: (result: any) => {
+    onSuccess: (result: ReliefPlanRecord) => {
       queryClient.invalidateQueries({ queryKey: ['incidents', id] });
       queryClient.invalidateQueries({ queryKey: ['approvals'] });
       queryClient.invalidateQueries({ queryKey: ['relief-plans'] });
@@ -326,7 +336,7 @@ export function IncidentDetailPage() {
   }
 
   const latestAutonomyDecision = (incident.reliefPlans || [])
-    .find((plan: any) => plan.supervisorSummary?.autonomyDecision)?.supervisorSummary?.autonomyDecision;
+    .find((plan: ReliefPlanRecord) => plan.supervisorSummary?.autonomyDecision)?.supervisorSummary?.autonomyDecision;
 
   return (
     <div className="space-y-6">
@@ -400,7 +410,7 @@ export function IncidentDetailPage() {
           <RAGCitationsPanel
             citations={sopGuidance.citations || []}
             missingInformation={sopGuidance.missingInformation || []}
-            uncertainty={sopGuidance.uncertainty}
+            uncertainty={sopGuidance.uncertainty ?? undefined}
             title="Incident Response SOP Citations"
           />
         </Card>
@@ -431,7 +441,7 @@ export function IncidentDetailPage() {
         <div className="p-5">
           <p className="text-xs leading-relaxed text-[#12304A]">{latestAutonomyDecision.summary}</p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {(latestAutonomyDecision.checks || []).map((check: any) => (
+            {(latestAutonomyDecision.checks || []).map((check: AutonomyCheck) => (
               <div key={check.id} className={`rounded-xl border p-3 ${check.passed ? 'border-teal-100 bg-teal-50/50' : 'border-amber-100 bg-amber-50/60'}`}>
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#12304A]">
                   {check.passed ? <CheckCircle2 className="h-3.5 w-3.5 text-teal-700" /> : <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />}
@@ -455,7 +465,7 @@ export function IncidentDetailPage() {
         <Card>
           <CardHeader title="Affected Zones & Priority Scores" subtitle="Weighted urgency, population, risk & access vulnerability" />
           <div className="divide-y divide-[#E2E8F0]">
-            {(incident.affectedZones || []).map((z: any) => (
+            {(incident.affectedZones || []).map((z: AffectedZoneRecord) => (
               <div key={z.id} className="flex items-center justify-between px-5 py-3 text-xs">
                 <div>
                   <div className="font-semibold text-[#12304A]">{z.name}</div>
@@ -475,7 +485,7 @@ export function IncidentDetailPage() {
         <Card>
           <CardHeader title="Weather Observations (Live Open-Meteo vs Simulated)" />
           <div className="divide-y divide-[#E2E8F0]">
-            {(incident.weatherObservations || []).map((w: any) => (
+            {(incident.weatherObservations || []).map((w: WeatherObservationRecord) => (
               <div key={w.id} className="px-5 py-3 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#12304A]">{w.source}</span>
@@ -497,7 +507,7 @@ export function IncidentDetailPage() {
         <Card>
           <CardHeader title="Latest Multi-Agent Workflows" />
           <div className="divide-y divide-[#E2E8F0]">
-            {(incident.workflows || []).map((wf: any) => (
+            {(incident.workflows || []).map((wf: WorkflowRunRecord) => (
               <div key={wf.id} className="px-5 py-4 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-semibold text-[#2563EB]">Workflow {String(wf.id ?? '').slice(0, 8)}</span>
@@ -507,7 +517,7 @@ export function IncidentDetailPage() {
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                  {(wf.executions || []).map((ex: any) => (
+                  {(wf.executions || []).map((ex: AgentExecutionRecord) => (
                     <Link
                       key={ex.id}
                       to={`/ai-command/executions/${ex.id}`}

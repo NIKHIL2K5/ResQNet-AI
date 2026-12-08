@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
+import { InventoryItemRecord, SupplierRecord, WarehouseRecord } from '../lib/types';
 import { toast } from '../lib/toast';
 import { ACTION_ROLES, hasRole } from '../lib/rbac';
 import { useAuthStore } from '../store/authStore';
@@ -11,7 +12,7 @@ export function InventoryPage() {
   const queryClient = useQueryClient();
   const { data: items = [], isLoading, isError } = useQuery({
     queryKey: ['resources'],
-    queryFn: () => apiFetch<any[]>('/resources'),
+    queryFn: () => apiFetch<InventoryItemRecord[]>('/resources'),
   });
 
   const adjustMutation = useMutation({
@@ -113,7 +114,7 @@ export function WarehousesPage() {
   const queryClient = useQueryClient();
   const { data: warehouses = [] } = useQuery({
     queryKey: ['warehouses'],
-    queryFn: () => apiFetch<any[]>('/warehouses'),
+    queryFn: () => apiFetch<WarehouseRecord[]>('/warehouses'),
   });
 
   const toggleMutation = useMutation({
@@ -172,7 +173,7 @@ export function WarehousesPage() {
 export function SuppliersPage() {
   const { data: suppliers = [] } = useQuery({
     queryKey: ['suppliers'],
-    queryFn: () => apiFetch<any[]>('/suppliers'),
+    queryFn: () => apiFetch<SupplierRecord[]>('/suppliers'),
   });
 
   return (
