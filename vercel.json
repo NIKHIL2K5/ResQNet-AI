@@ -22,11 +22,11 @@
       ]
     },
     "frontend": {
-      "root": "frontend",
+      "root": ".",
       "framework": "vite",
       "installCommand": "npm ci --include=dev",
-      "buildCommand": "npm run build",
-      "outputDirectory": "dist",
+      "buildCommand": "npm run build:frontend",
+      "outputDirectory": "frontend/dist",
       "rewrites": [
         { "source": "/(.*)", "destination": "/index.html" }
       ],
