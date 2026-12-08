@@ -9,6 +9,7 @@
     "frontend"
   ],
   "scripts": {
+    "postinstall": "npm --workspace=backend run prisma:generate",
     "dev": "bash scripts/start-dev.sh",
     "dev:ai": "cd ai-service && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload",
     "dev:backend": "npm --workspace=backend run dev",
