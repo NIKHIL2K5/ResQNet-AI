@@ -10,7 +10,7 @@
       "root": ".",
       "framework": "express",
       "entrypoint": "backend/src/server.ts",
-      "installCommand": "npm ci",
+      "installCommand": "npm ci --include=dev",
       "buildCommand": "npm run build:backend",
       "bindings": [
         {
