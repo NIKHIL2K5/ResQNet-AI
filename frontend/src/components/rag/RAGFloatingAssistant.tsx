@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { ChevronDown, Loader2, MessageCircle, Plus, Send, Sparkles, X } from 'lucide-react';
 import { apiFetch } from '../../lib/api';

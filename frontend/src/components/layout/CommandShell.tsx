@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Map, AlertTriangle, Package, Warehouse, Factory, Truck, Route,
@@ -91,7 +91,9 @@ export function CommandShell({ socketConnected }: { socketConnected: boolean }) 
     <div className="flex min-h-screen bg-[#F8FAFC] text-[#12304A]">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
-        <div
+        <button
+          type="button"
+          aria-label="Close navigation menu"
           className="fixed inset-0 z-30 bg-[#12304A]/35 backdrop-blur-sm lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />

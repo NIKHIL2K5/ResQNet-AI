@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
@@ -242,8 +242,9 @@ export function KnowledgeBasePage() {
           />
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-3">
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">Document File (.pdf, .docx, .txt, .csv)</label>
+              <label htmlFor="document-file" className="block text-[11px] font-semibold text-[#12304A]">Document File (.pdf, .docx, .txt, .csv)</label>
               <input
+                id="document-file"
                 type="file"
                 accept=".pdf,.docx,.txt,.csv"
                 onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
@@ -251,8 +252,9 @@ export function KnowledgeBasePage() {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">Document Title</label>
+              <label htmlFor="document-title" className="block text-[11px] font-semibold text-[#12304A]">Document Title</label>
               <input
+                id="document-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Coastal Cyclone Relief Manual 2026"
@@ -260,8 +262,9 @@ export function KnowledgeBasePage() {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">Authoritative Source</label>
+              <label htmlFor="document-source" className="block text-[11px] font-semibold text-[#12304A]">Authoritative Source</label>
               <input
+                id="document-source"
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
                 placeholder="e.g. NDMA / Sphere / District Operations"
@@ -269,8 +272,9 @@ export function KnowledgeBasePage() {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">Category</label>
+              <label htmlFor="document-category" className="block text-[11px] font-semibold text-[#12304A]">Category</label>
               <select
+                id="document-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#12304A] focus:border-[#2563EB] focus:outline-none"
@@ -283,8 +287,9 @@ export function KnowledgeBasePage() {
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">Disaster Type</label>
+              <label htmlFor="disaster-type" className="block text-[11px] font-semibold text-[#12304A]">Disaster Type</label>
               <input
+                id="disaster-type"
                 value={disasterType}
                 onChange={(e) => setDisasterType(e.target.value)}
                 placeholder="FLOOD / CYCLONE / EARTHQUAKE / GENERAL"
@@ -292,8 +297,9 @@ export function KnowledgeBasePage() {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">Geographic Region</label>
+              <label htmlFor="geographic-region" className="block text-[11px] font-semibold text-[#12304A]">Geographic Region</label>
               <input
+                id="geographic-region"
                 value={geographicRegion}
                 onChange={(e) => setGeographicRegion(e.target.value)}
                 placeholder="Hyderabad / Coastal / ALL"

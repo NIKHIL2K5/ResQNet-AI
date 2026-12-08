@@ -131,7 +131,6 @@ function ProtectedRoutes() {
     const onDisconnect = () => setSocketConnected(false);
     sock.on('connect', onConnect);
     sock.on('disconnect', onDisconnect);
-    setSocketConnected(sock.connected);
 
     return () => {
       sock.off('connect', onConnect);

@@ -1,4 +1,4 @@
-import { DataSourceType, IncidentStatus, SeverityLevel } from '@prisma/client';
+import { DataSourceType, SeverityLevel } from '@prisma/client';
 
 export interface CreateIncidentInput {
   title: string;

@@ -1,4 +1,3 @@
-import React from 'react';
 
 /** ResQNet AI logo mark: the "Q" network ring with an emergency pulse tail (public/brand/resqnet-mark.svg). */
 export function BrandMark({ size = 36, className = '' }: { size?: number; className?: string }) {

@@ -37,7 +37,6 @@ import { mediaRoutes } from './modules/media/media.routes';
 import { demoRoutes } from './modules/demo/demo.routes';
 import { knowledgeRoutes } from './modules/knowledge/knowledge.routes';
 import { ragRoutes } from './modules/rag/rag.routes';
-import { aiServiceClient } from './integrations/ai-client';
 import { cloudinaryService } from './config/cloudinary';
 
 export function createApp() {

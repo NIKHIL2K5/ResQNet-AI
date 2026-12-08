@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Sparkles, Send, Database, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
@@ -95,8 +95,9 @@ export function AIAssistantPage() {
         <div className="space-y-4 p-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">Operational Module Focus</label>
+              <label htmlFor="module-focus" className="block text-[11px] font-semibold text-[#12304A]">Operational Module Focus</label>
               <select
+                id="module-focus"
                 value={module}
                 onChange={(e) => setModule(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#12304A] focus:border-[#2563EB] focus:outline-none"
@@ -110,8 +111,9 @@ export function AIAssistantPage() {
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">Target Incident Context (Optional)</label>
+              <label htmlFor="incident-context" className="block text-[11px] font-semibold text-[#12304A]">Target Incident Context (Optional)</label>
               <select
+                id="incident-context"
                 value={incidentId}
                 onChange={(e) => setIncidentId(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#12304A] focus:border-[#2563EB] focus:outline-none"
@@ -125,8 +127,9 @@ export function AIAssistantPage() {
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#12304A]">LLM Provider Priority Override</label>
+              <label htmlFor="provider-priority" className="block text-[11px] font-semibold text-[#12304A]">LLM Provider Priority Override</label>
               <select
+                id="provider-priority"
                 value={preferredProvider}
                 onChange={(e) => setPreferredProvider(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#12304A] focus:border-[#2563EB] focus:outline-none"

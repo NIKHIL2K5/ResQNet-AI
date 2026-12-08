@@ -1,4 +1,3 @@
-import React from 'react';
 import { BookOpen, AlertCircle, FileText } from 'lucide-react';
 
 export interface RagCitationItem {

@@ -1,7 +1,6 @@
 import {
   AgentExecutionStatus,
   ApprovalStatus,
-  DataSourceType,
   IncidentStatus,
   NotificationChannel,
   Prisma,

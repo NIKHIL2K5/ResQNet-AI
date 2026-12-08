@@ -1,4 +1,4 @@
-import { DeliveryStatus, IncidentStatus, KnowledgeCategory, Prisma, RoleName } from '@prisma/client';
+import { DeliveryStatus, IncidentStatus, KnowledgeCategory, Prisma } from '@prisma/client';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { logger } from '../../config/logger';
