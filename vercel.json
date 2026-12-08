@@ -7,11 +7,11 @@
       "entrypoint": "app.main:app"
     },
     "backend": {
-      "root": "backend",
+      "root": ".",
       "framework": "express",
-      "entrypoint": "src/server.ts",
-      "installCommand": "npm ci --prefix .. --workspace=backend --workspace=packages/shared-contracts --include-workspace-root",
-      "buildCommand": "npm --prefix .. run build:backend",
+      "entrypoint": "backend/src/server.ts",
+      "installCommand": "npm ci",
+      "buildCommand": "npm run build:backend",
       "bindings": [
         {
           "type": "service",
@@ -24,8 +24,8 @@
     "frontend": {
       "root": "frontend",
       "framework": "vite",
-      "installCommand": "npm ci --prefix .. --workspace=frontend --include-workspace-root",
-      "buildCommand": "npm --prefix .. run build:frontend",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build",
       "outputDirectory": "dist",
       "rewrites": [
         { "source": "/(.*)", "destination": "/index.html" }
