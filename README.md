@@ -136,6 +136,11 @@ npm run dev:backend
 npm run dev:frontend
 ```
 
+
+```bash
+npm run build:To build the frontend
+```
+
 The frontend opens at `http://localhost:5173`. The backend API docs are at `http://localhost:4000/api/docs`.
 
 ## Prompts and tests
